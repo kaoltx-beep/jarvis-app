@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Jarvis" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>Jarvis ส่วนตัว — ผู้ช่วย AI บนมือถือ</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -493,6 +501,31 @@
       }
     }
 
+    let cachedFemaleThaiVoice = null;
+
+    function pickCuteFemaleThaiVoice() {
+      try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        const thaiVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('th'));
+        if (!thaiVoices.length) return null;
+        const preferredNames = ['premwadee', 'kanya', 'narisa', 'female', 'woman', 'girl', 'htm', 'mol', 'th-th-x-thb', 'google ภาษาไทย'];
+        for (const kw of preferredNames) {
+          const found = thaiVoices.find(v => (v.name || '').toLowerCase().includes(kw) || (v.voiceURI || '').toLowerCase().includes(kw));
+          if (found) return found;
+        }
+        return thaiVoices[0];
+      } catch (e) {
+        return null;
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      cachedFemaleThaiVoice = pickCuteFemaleThaiVoice();
+      window.speechSynthesis.onvoiceschanged = () => {
+        cachedFemaleThaiVoice = pickCuteFemaleThaiVoice();
+      };
+    }
+
     function speakText(text) {
       try {
         if (!('speechSynthesis' in window)) {
@@ -500,11 +533,15 @@
           return;
         }
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
+        const cleanText = String(text || '').replace(/[*_`#>-]/g, ' ').trim();
+        const utter = new SpeechSynthesisUtterance(cleanText);
         utter.lang = 'th-TH';
-        utter.rate = 1.0;
+        const voice = cachedFemaleThaiVoice || pickCuteFemaleThaiVoice();
+        if (voice) utter.voice = voice;
+        utter.pitch = 1.28;
+        utter.rate = 1.05;
         window.speechSynthesis.speak(utter);
-        showToast('กำลังอ่านออกเสียง');
+        showToast('กำลังอ่านออกเสียงผู้หญิง');
       } catch (e) {
         showToast('ไม่สามารถอ่านออกเสียงได้');
       }
@@ -1050,6 +1087,13 @@
     // Init
     updateStatusUI();
     renderMessages();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
