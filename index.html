@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#FFFFFF" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -17,6 +17,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
     body {
       font-family: 'Noto Sans Thai', 'Inter', sans-serif;
       background-color: #FFFFFF;
@@ -30,12 +36,50 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    .app-shell {
+      height: var(--app-height, 100dvh);
+      min-height: 0 !important;
+      max-height: 100%;
+      overflow: hidden;
+    }
+    #chat-scroll {
+      min-height: 0;
+      padding-bottom: .75rem !important;
+      scroll-padding-top: 1rem;
+      overscroll-behavior-y: contain;
+    }
+    .app-shell > footer {
+      position: relative;
+      flex: 0 0 auto;
+      padding-bottom: calc(.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    #quick-chips {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .35rem;
+      overflow: visible;
+      padding-bottom: .5rem;
+    }
+    #quick-chips .chip-btn {
+      width: 100%;
+      min-width: 0;
+      padding: .45rem .3rem;
+      white-space: normal;
+      line-height: 1.25;
+      text-align: center;
+      font-size: 11px;
+    }
+    @media (max-width: 340px) {
+      #quick-chips {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
   </style>
 </head>
 <body class="bg-white text-gray-900 min-h-screen flex flex-col">
 
   <!-- App Shell -->
-  <div class="w-full max-w-md mx-auto min-h-screen flex flex-col bg-white relative">
+  <div class="app-shell w-full max-w-md mx-auto min-h-screen flex flex-col bg-white relative">
 
     <!-- Sticky Top Header -->
     <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-gray-100 px-4 py-3 flex items-center justify-between">
@@ -188,7 +232,7 @@
       </div>
 
       <!-- Quick Chips -->
-      <div id="quick-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2.5">
+      <div id="quick-chips" class="pb-2.5">
         <button type="button" data-prompt="สรุปสิ่งที่บันทึกไว้ในสมุดจำตอนนี้หน่อย" class="chip-btn shrink-0 px-3.5 py-2 rounded-full bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-xs font-medium text-gray-800 transition">สรุปงานในสมุดจำ</button>
         <button type="button" data-prompt="ช่วยดูภาพนี้หน่อยว่าคือชิ้นส่วนอะไร และเช็กจุดไหนต่อดี" class="chip-btn shrink-0 px-3.5 py-2 rounded-full bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-xs font-medium text-gray-800 transition">ดูภาพบอร์ด/อะไหล่</button>
         <button type="button" data-prompt="ช่วยเช็กอาการบอร์ดเปิดไม่ติด ควรไล่วัดจุดไหนก่อนแบบเข้าใจง่าย" class="chip-btn shrink-0 px-3.5 py-2 rounded-full bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-xs font-medium text-gray-800 transition">เช็กบอร์ดเปิดไม่ติด</button>
@@ -1083,6 +1127,17 @@
         showToast('เปิดไมโครโฟนไม่สำเร็จ');
       }
     });
+
+    // Fit the app to the visible area, including Android keyboard resizing.
+    function syncAppViewport() {
+      const visibleHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', Math.round(visibleHeight) + 'px');
+    }
+    syncAppViewport();
+    window.addEventListener('resize', syncAppViewport, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncAppViewport, { passive: true });
+    }
 
     // Init
     updateStatusUI();
