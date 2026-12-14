@@ -17,6 +17,10 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.graphics.Color;
+import android.speech.tts.TextToSpeech;
+import android.webkit.JavascriptInterface;
+
+import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 2001;
@@ -26,6 +30,8 @@ public class MainActivity extends Activity {
     private ProgressBar progressBar;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
+    private TextToSpeech textToSpeech;
+    private volatile boolean thaiTtsReady = false;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -52,6 +58,13 @@ public class MainActivity extends Activity {
                 return false;
             }
         });
+        textToSpeech = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS && textToSpeech != null) {
+                int languageStatus = textToSpeech.setLanguage(new Locale("th", "TH"));
+                thaiTtsReady = languageStatus >= TextToSpeech.LANG_AVAILABLE;
+            }
+        });
+        webView.addJavascriptInterface(new JarvisNativeBridge(), "JarvisNative");
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public void onProgressChanged(WebView view, int progress) {
                 progressBar.setProgress(progress);
@@ -74,6 +87,27 @@ public class MainActivity extends Activity {
         });
         if (savedInstanceState == null) webView.loadUrl(JARVIS_URL);
         else webView.restoreState(savedInstanceState);
+    }
+
+    private final class JarvisNativeBridge {
+        @JavascriptInterface
+        public boolean speak(String text) {
+            if (!thaiTtsReady || textToSpeech == null || text == null || text.trim().isEmpty()) return false;
+            final String message = text;
+            runOnUiThread(() -> {
+                if (thaiTtsReady && textToSpeech != null) {
+                    textToSpeech.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis-thai");
+                }
+            });
+            return true;
+        }
+
+        @JavascriptInterface
+        public void stop() {
+            runOnUiThread(() -> {
+                if (textToSpeech != null) textToSpeech.stop();
+            });
+        }
     }
 
     private void handleWebPermission(PermissionRequest request) {
@@ -118,6 +152,11 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (fileCallback != null) fileCallback.onReceiveValue(null);
         if (webView != null) { webView.stopLoading(); webView.destroy(); }
+        if (textToSpeech != null) {
+            textToSpeech.stop();
+            textToSpeech.shutdown();
+            textToSpeech = null;
+        }
         super.onDestroy();
     }
 }
