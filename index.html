@@ -1039,16 +1039,20 @@
       checkBtn.disabled = true;
       checkBtn.textContent = 'กำลังตรวจสอบ...';
       try {
-        const response = await fetch('https://api.github.com/repos/kaoltx-beep/jarvis-app/releases/latest', {
+        const response = await fetch('https://api.github.com/repos/kaoltx-beep/jarvis-app/releases?per_page=20', {
           cache: 'no-store',
           headers: { 'Accept': 'application/vnd.github+json' }
         });
         if (!response.ok) {
-          if (response.status === 404) throw new Error('ยังไม่มี GitHub Release ล่าสุด หรือคลังนี้ไม่เปิดสาธารณะ');
+          if (response.status === 404) throw new Error('ไม่พบรายการ Release หรือคลังนี้ไม่เปิดสาธารณะ');
           if (response.status === 403) throw new Error('GitHub จำกัดจำนวนครั้งที่ตรวจสอบชั่วคราว กรุณาลองใหม่ภายหลัง');
           throw new Error('GitHub ตอบกลับสถานะ ' + response.status);
         }
-        const release = await response.json();
+        const releases = await response.json();
+        const release = Array.isArray(releases)
+          ? releases.find(item => !item.draft && Array.isArray(item.assets) && item.assets.some(asset => typeof asset.name === 'string' && asset.name.toLowerCase().endsWith('.apk')))
+          : null;
+        if (!release) throw new Error('ยังไม่พบ Release ที่มีไฟล์ APK แนบอยู่');
         const assets = Array.isArray(release.assets) ? release.assets : [];
         const apk = assets.find(asset => typeof asset.name === 'string' && asset.name.toLowerCase().endsWith('.apk'));
         const releaseUrl = release.html_url || 'https://github.com/kaoltx-beep/jarvis-app/releases';
