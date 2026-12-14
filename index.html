@@ -364,25 +364,21 @@
       </div>
     </div>
 
-    <!-- GitHub Update Modal -->
+    <!-- GitHub APK Update Modal -->
     <div id="modal-update" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-xl">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-bold text-gray-900">อัปเดตแอปจาก GitHub</h2>
           <button type="button" data-close-modal="modal-update" class="p-1.5 rounded-full hover:bg-gray-100 text-gray-500">✕</button>
         </div>
-        <p class="text-xs text-gray-500 leading-relaxed">
-          เมื่อคุณเอาไฟล์แอปนี้ไปวางบน GitHub Pages แล้ว สามารถวางลิงก์ไว้ตรงนี้เพื่อกดเช็กเวอร์ชันใหม่ได้ทันทีโดยคีย์และประวัติแชตไม่หาย
+        <p class="text-xs text-gray-600 leading-relaxed">
+          กดตรวจสอบเพื่อดูรุ่นล่าสุดจาก GitHub Releases หากมีไฟล์ APK จะมีปุ่มให้ดาวน์โหลดโดยตรง ข้อมูลแชตและสมุดจำในเครื่องจะไม่ถูกลบ
         </p>
-        <div>
-          <label for="input-github-url" class="block text-xs font-semibold text-gray-700 mb-1">ลิงก์ GitHub Pages ของคุณ</label>
-          <input id="input-github-url" type="url" placeholder="https://kaoltx-beep.github.io/jarvis-app/" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-gray-900" />
-        </div>
-        <div id="update-result" class="hidden text-xs p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-700"></div>
-        <div class="flex gap-2">
-          <button id="btn-save-github-url" type="button" class="px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50">บันทึกลิงก์</button>
-          <button id="btn-check-update" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800">ตรวจสอบและอัปเดต</button>
-        </div>
+        <div id="update-result" class="hidden text-xs p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-700" aria-live="polite"></div>
+        <a id="btn-download-apk" href="#" target="_blank" rel="noopener noreferrer" class="hidden w-full text-center px-4 py-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">ดาวน์โหลด APK ล่าสุด</a>
+        <a id="btn-open-release" href="https://github.com/kaoltx-beep/jarvis-app/releases" target="_blank" rel="noopener noreferrer" class="hidden w-full text-center px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-medium text-gray-700">ดูรายละเอียดรุ่นบน GitHub</a>
+        <button id="btn-check-update" type="button" class="w-full px-4 py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800">ตรวจสอบเวอร์ชันล่าสุด</button>
+        <p class="text-[11px] text-gray-500 leading-relaxed">หมายเหตุ: Android จะให้คุณกดยืนยันติดตั้ง APK เอง และอาจต้องอนุญาตการติดตั้งจากแหล่งนี้ก่อน</p>
       </div>
     </div>
 
@@ -969,8 +965,9 @@
 
     function openUpdateModal() {
       closeDrawer();
-      document.getElementById('input-github-url').value = state.githubUrl;
       document.getElementById('update-result').classList.add('hidden');
+      document.getElementById('btn-download-apk').classList.add('hidden');
+      document.getElementById('btn-open-release').classList.add('hidden');
       openModal('modal-update');
     }
 
@@ -1030,32 +1027,50 @@
       showToast('บันทึกสมุดจำเรียบร้อย');
     });
 
-    document.getElementById('btn-save-github-url').addEventListener('click', () => {
-      state.githubUrl = document.getElementById('input-github-url').value.trim();
-      safeSet(STORAGE_KEYS.GITHUB_URL, state.githubUrl);
-      showToast('บันทึกลิงก์ GitHub แล้ว');
-    });
-
     document.getElementById('btn-check-update').addEventListener('click', async () => {
-      const url = document.getElementById('input-github-url').value.trim();
       const resBox = document.getElementById('update-result');
+      const downloadBtn = document.getElementById('btn-download-apk');
+      const releaseBtn = document.getElementById('btn-open-release');
       resBox.classList.remove('hidden');
-      if (!url) {
-        resBox.textContent = 'กรุณาวางลิงก์ GitHub Pages ของคุณก่อนนะครับ';
-        return;
-      }
-      state.githubUrl = url;
-      safeSet(STORAGE_KEYS.GITHUB_URL, url);
-      resBox.textContent = 'กำลังตรวจสอบไฟล์ล่าสุดจาก GitHub...';
+      downloadBtn.classList.add('hidden');
+      releaseBtn.classList.add('hidden');
+      resBox.textContent = 'กำลังตรวจสอบรุ่นล่าสุดจาก GitHub...';
+      const checkBtn = document.getElementById('btn-check-update');
+      checkBtn.disabled = true;
+      checkBtn.textContent = 'กำลังตรวจสอบ...';
       try {
-        const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) throw new Error('สถานะ ' + res.status);
-        resBox.textContent = 'เชื่อมต่อ GitHub สำเร็จ! กำลังดึงหน้าแอปเวอร์ชันล่าสุดมาแสดงให้ครับ';
-        setTimeout(() => {
-          window.location.href = url;
-        }, 900);
-      } catch (e) {
-        resBox.textContent = 'ยังดึงจากลิงก์นี้ไม่ได้ (' + e.message + ') ตรวจสอบว่าเปิด GitHub Pages แล้วและลิงก์ขึ้นต้นด้วย https://';
+        const response = await fetch('https://api.github.com/repos/kaoltx-beep/jarvis-app/releases/latest', {
+          cache: 'no-store',
+          headers: { 'Accept': 'application/vnd.github+json' }
+        });
+        if (!response.ok) {
+          if (response.status === 404) throw new Error('ยังไม่มี GitHub Release ล่าสุด หรือคลังนี้ไม่เปิดสาธารณะ');
+          if (response.status === 403) throw new Error('GitHub จำกัดจำนวนครั้งที่ตรวจสอบชั่วคราว กรุณาลองใหม่ภายหลัง');
+          throw new Error('GitHub ตอบกลับสถานะ ' + response.status);
+        }
+        const release = await response.json();
+        const assets = Array.isArray(release.assets) ? release.assets : [];
+        const apk = assets.find(asset => typeof asset.name === 'string' && asset.name.toLowerCase().endsWith('.apk'));
+        const releaseUrl = release.html_url || 'https://github.com/kaoltx-beep/jarvis-app/releases';
+        releaseBtn.href = releaseUrl;
+        releaseBtn.classList.remove('hidden');
+        const releaseName = release.name || release.tag_name || 'รุ่นล่าสุด';
+        if (!apk || !apk.browser_download_url) {
+          resBox.textContent = 'พบรุ่น ' + releaseName + ' แต่ยังไม่มีไฟล์ APK แนบไว้ในรุ่นนี้ กดดูรายละเอียดบน GitHub ได้';
+          return;
+        }
+        downloadBtn.href = apk.browser_download_url;
+        downloadBtn.setAttribute('download', apk.name);
+        downloadBtn.classList.remove('hidden');
+        const published = release.published_at ? new Date(release.published_at).toLocaleDateString('th-TH') : '';
+        resBox.textContent = 'พบรุ่นล่าสุด: ' + releaseName + (published ? ' (เผยแพร่ ' + published + ')' : '') + ' — ไฟล์ ' + apk.name + ' พร้อมดาวน์โหลด';
+      } catch (error) {
+        resBox.textContent = 'ตรวจสอบไม่สำเร็จ: ' + error.message + ' หากต้องการเปิดหน้ารุ่นโดยตรง ให้กดปุ่มดูรายละเอียดบน GitHub';
+        releaseBtn.href = 'https://github.com/kaoltx-beep/jarvis-app/releases';
+        releaseBtn.classList.remove('hidden');
+      } finally {
+        checkBtn.disabled = false;
+        checkBtn.textContent = 'ตรวจสอบเวอร์ชันล่าสุด';
       }
     });
 
