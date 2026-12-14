@@ -357,6 +357,10 @@
           AI จะอ่านข้อความในสมุดจำนี้ก่อนตอบทุกครั้ง คุณสามารถจดกฎการทำงาน งานช่าง หรือข้อมูลสำคัญไว้ตรงนี้ได้เลย
         </p>
         <textarea id="input-memory" rows="7" class="w-full border border-gray-300 rounded-2xl p-3 text-sm leading-relaxed focus:outline-none focus:border-gray-900"></textarea>
+        <div id="memory-archive-preview" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 whitespace-pre-wrap">
+          <div class="font-semibold mb-1">บันทึกเก่า — ยังไม่ยืนยันสถานะ</div>
+          <div id="memory-archive-text"></div>
+        </div>
         <div class="flex gap-2">
           <button type="button" data-close-modal="modal-memory" class="px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50">ปิด</button>
           <button id="btn-save-memory" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800">บันทึกสมุดจำ</button>
@@ -400,11 +404,12 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.1';
+    const APP_VERSION = '1.2';
     const STORAGE_KEYS = {
       PROVIDER: 'jarvis_provider_v1',
       API_KEY: 'jarvis_api_key_v1',
       MEMORY: 'jarvis_memory_v1',
+      MEMORY_ARCHIVE: 'jarvis_memory_archive_v1',
       CHAT: 'jarvis_chat_v1',
       GITHUB_URL: 'jarvis_github_url_v1',
       MODE: 'jarvis_mode_v1',
@@ -412,11 +417,9 @@
     };
 
     const DEFAULT_MEMORY = [
-      'ข้อมูลหลักของผู้ใช้: ช่างไฟเบอร์ออปติก ทำงานซ่อมและอิเล็กทรอนิกส์ DIY',
-      'กติกาการตอบ: ตอบเป็นภาษาไทยแบบบ้านๆ เข้าใจง่าย สั้น กระชับ ไม่อธิบายศัพท์เทคนิคยากๆ และไม่ใช้สัญลักษณ์พิเศษเยอะ',
-      'งานช่างที่ทำอยู่ตอนนี้:',
-      '1. สวิตช์สลับคีย์บอร์ดกับเมาส์ 2 เครื่อง (มีสายและฮับแล้ว ขาดสวิตช์โยก 12 ขา)',
-      '2. แปลงตัวรับบลูทูธจากโน้ตบุ๊กเก่ามาใช้กับคอมตั้งโต๊ะ (ทำต่อจากงานแรก)'
+      'แนวทางการคุย: ตอบภาษาไทยแบบบ้านๆ สั้น กระชับ เข้าใจง่าย ไม่ใช้ศัพท์ยาก และไม่ใช้สัญลักษณ์พิเศษเกินจำเป็น',
+      'หลักการใช้ข้อมูล: แยกข้อมูลปัจจุบันออกจากบันทึกเก่าเสมอ',
+      'งานหรือข้อมูลที่ยังไม่ยืนยันสถานะ ห้ามนำไปตอบเหมือนเป็นงานที่กำลังทำอยู่'
     ].join('\n');
 
     const MODE_META = {
@@ -488,6 +491,41 @@
       ];
     }
 
+    function migrateLegacyMemory() {
+      const rules = [
+        /ข้อมูลหลักของผู้ใช้:.*ช่างไฟเบอร์ออปติก/i,
+        /สวิตช์สลับคีย์บอร์ด.*2 เครื่อง/i,
+        /แปลงตัวรับบลูทูธจากโน้ตบุ๊กเก่า/i
+      ];
+      const moved = [];
+      const kept = [];
+      for (const line of state.memory.split(/\r?\n/)) {
+        const value = line.trim();
+        if (/^งานช่างที่ทำอยู่ตอนนี้:?$/i.test(value)) continue;
+        if (rules.some(rule => rule.test(value))) moved.push(value);
+        else kept.push(line);
+      }
+      if (moved.length) {
+        const oldArchive = safeGet(STORAGE_KEYS.MEMORY_ARCHIVE, '').trim();
+        const archiveLines = oldArchive ? oldArchive.split(/\r?\n/) : ['บันทึกเก่าจากสมุดจำเดิม — สถานะยังไม่ยืนยัน'];
+        for (const line of moved) {
+          if (!archiveLines.includes(line)) archiveLines.push(line);
+        }
+        safeSet(STORAGE_KEYS.MEMORY_ARCHIVE, archiveLines.join('\n'));
+        state.memory = kept.join('\n').replace(/\n{3,}/g, '\n\n').trim() || DEFAULT_MEMORY;
+        safeSet(STORAGE_KEYS.MEMORY, state.memory);
+      }
+    }
+
+    migrateLegacyMemory();
+
+    function getMemoryContext() {
+      const archive = safeGet(STORAGE_KEYS.MEMORY_ARCHIVE, '').trim();
+      return 'ข้อมูลปัจจุบันจากสมุดจำ:\n' + state.memory +
+        '\n\nบันทึกเก่าที่เก็บไว้ (สถานะยังไม่ยืนยัน):\n' + (archive || 'ยังไม่มี') +
+        '\n\nข้อกำหนด: ห้ามนำบันทึกเก่ามากล่าวว่าเป็นงานปัจจุบัน หรือสรุปว่างานเสร็จแล้ว หากผู้ใช้ยังไม่ได้ยืนยัน';
+    }
+
     const chatMessagesEl = document.getElementById('chat-messages');
     const chatScrollEl = document.getElementById('chat-scroll');
     const chatInputEl = document.getElementById('chat-input');
@@ -526,7 +564,8 @@
       }
 
       const lineCount = state.memory.split('\n').filter(l => l.trim()).length;
-      statusMemoryTextEl.textContent = 'บันทึกไว้ ' + lineCount + ' บรรทัด (AI อ่านก่อนตอบทุกครั้ง)';
+      const archiveCount = safeGet(STORAGE_KEYS.MEMORY_ARCHIVE, '').split('\n').filter(l => l.trim() && !l.startsWith('บันทึกเก่า')).length;
+      statusMemoryTextEl.textContent = 'ข้อมูลปัจจุบัน ' + lineCount + ' บรรทัด · เก็บข้อมูลเก่า ' + archiveCount + ' รายการ';
     }
 
     function setPendingImage(base64Data, mimeType) {
@@ -567,23 +606,33 @@
     }
 
     function speakText(text) {
+      const cleanText = String(text || '').replace(/[*_`#>-]/g, ' ').trim();
+      if (!cleanText) return;
       try {
-        if (!('speechSynthesis' in window)) {
-          showToast('มือถือรุ่นนี้ยังไม่รองรับการอ่านออกเสียง');
+        if (window.JarvisNative && typeof window.JarvisNative.speak === 'function') {
+          if (window.JarvisNative.speak(cleanText)) {
+            showToast('กำลังอ่านออกเสียงภาษาไทย');
+            return;
+          }
+        }
+      } catch (e) {}
+      try {
+        if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+          showToast('ระบบอ่านออกเสียงยังไม่พร้อม กรุณาตรวจบริการเสียงภาษาไทยใน Android');
           return;
         }
         window.speechSynthesis.cancel();
-        const cleanText = String(text || '').replace(/[*_`#>-]/g, ' ').trim();
         const utter = new SpeechSynthesisUtterance(cleanText);
         utter.lang = 'th-TH';
         const voice = cachedFemaleThaiVoice || pickCuteFemaleThaiVoice();
         if (voice) utter.voice = voice;
-        utter.pitch = 1.28;
-        utter.rate = 1.05;
+        utter.pitch = 1.12;
+        utter.rate = 0.98;
+        utter.onerror = () => showToast('อ่านเสียงไม่สำเร็จ กรุณาตรวจว่ามีเสียงภาษาไทยใน Android');
         window.speechSynthesis.speak(utter);
-        showToast('กำลังอ่านออกเสียงผู้หญิง');
+        showToast('กำลังอ่านออกเสียงภาษาไทย');
       } catch (e) {
-        showToast('ไม่สามารถอ่านออกเสียงได้');
+        showToast('อ่านเสียงไม่สำเร็จ กรุณาตรวจบริการเสียงภาษาไทยใน Android');
       }
     }
 
@@ -691,7 +740,7 @@
 
     async function callAI(userText, imgBase64, imgMime) {
       const modeInfo = MODE_META[state.mode] || MODE_META.general;
-      const systemPrompt = modeInfo.instruction + '\n\nข้อมูลจากสมุดจำในเครื่องของผู้ใช้:\n' + state.memory;
+      const systemPrompt = modeInfo.instruction + '\n\n' + getMemoryContext();
 
       if (!state.apiKey || state.apiKey.trim().length < 6) {
         await new Promise(r => setTimeout(r, 450));
@@ -699,7 +748,7 @@
           return 'ได้รับภาพแล้วครับ (ตอนนี้อยู่ในโหมดทดลอง) หากต้องการให้ AI วิเคราะห์ภาพบอร์ดหรืออะไหล่จริง กรุณาใส่คีย์ Google Gemini ในหน้าตั้งค่ามุมขวาบนครับ';
         }
         if (userText.includes('สมุดจำ') || userText.includes('สรุปงาน')) {
-          return 'ในสมุดจำเครื่องตอนนี้มีข้อมูลที่บันทึกไว้ดังนี้ครับ:\n\n' + state.memory + '\n\n(ตอนนี้ยังอยู่ในโหมดทดลอง หากใส่คีย์ Gemini หรือ Groq ที่รูปเฟืองมุมขวาบน ผมจะตอบคำถามจริงได้ทุกเรื่องเลยครับ)';
+          return 'ในสมุดจำตอนนี้แยกเป็นข้อมูลปัจจุบันและบันทึกเก่าที่ยังไม่ยืนยันสถานะดังนี้ครับ:\n\n' + getMemoryContext() + '\n\n(ตอนนี้ยังอยู่ในโหมดทดลอง)';
         }
         if (userText.includes('เปิดไม่ติด')) {
           return 'แนวทางเช็กบอร์ดเปิดไม่ติดแบบง่ายๆ (โหมดทดลอง):\n1. วัดไฟเข้าที่แจ็คหรือหัวเสียบว่ามีไฟมาถึงบอร์ดไหม\n2. ตั้งมัลติมิเตอร์โหมดวัดเสียงช็อต แตะกราวด์กับจุดไฟเลี้ยงหลักว่ามีเสียงร้องยาวไหม\n3. ดูด้วยตาเปล่าว่ามีตัวเก็บประจุบวมหรือไอซีไหม้หรือไม่';
@@ -960,6 +1009,10 @@
     function openMemoryModal() {
       closeDrawer();
       document.getElementById('input-memory').value = state.memory;
+      const archive = safeGet(STORAGE_KEYS.MEMORY_ARCHIVE, '').trim();
+      const archivePanel = document.getElementById('memory-archive-preview');
+      document.getElementById('memory-archive-text').textContent = archive || 'ไม่มีรายการเก่า';
+      archivePanel.classList.toggle('hidden', !archive);
       openModal('modal-memory');
     }
 
@@ -1022,6 +1075,7 @@
     document.getElementById('btn-save-memory').addEventListener('click', () => {
       state.memory = document.getElementById('input-memory').value;
       safeSet(STORAGE_KEYS.MEMORY, state.memory);
+      migrateLegacyMemory();
       updateStatusUI();
       closeModal('modal-memory');
       showToast('บันทึกสมุดจำเรียบร้อย');
