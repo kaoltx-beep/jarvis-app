@@ -1,0 +1,66 @@
+name: Build Jarvis Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/**'
+      - '.github/workflows/build-apk.yml'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+
+permissions:
+  contents: write
+
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build signed APK
+        env:
+          JARVIS_KEYSTORE_BASE64: ${{ secrets.JARVIS_KEYSTORE_BASE64 }}
+          JARVIS_STORE_PASSWORD: ${{ secrets.JARVIS_STORE_PASSWORD }}
+          JARVIS_KEY_PASSWORD: ${{ secrets.JARVIS_KEY_PASSWORD }}
+          JARVIS_KEY_ALIAS: ${{ secrets.JARVIS_KEY_ALIAS }}
+        run: |
+          if [ -n "$JARVIS_KEYSTORE_BASE64" ]; then
+            echo "$JARVIS_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/jarvis-release.jks"
+            export JARVIS_KEYSTORE_PATH="$RUNNER_TEMP/jarvis-release.jks"
+          fi
+          gradle --no-daemon assembleRelease
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/Jarvis-Android-v0.1.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-Android-v0.1.0
+          path: dist/Jarvis-Android-v0.1.0.apk
+          if-no-files-found: error
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: jarvis-v0.1.0
+          name: Jarvis Android v0.1.0
+          body: |
+            Jarvis Android app using the existing Jarvis web app.
+            Camera and microphone permissions are requested only when needed.
+          files: dist/Jarvis-Android-v0.1.0.apk
+          overwrite_files: true
+          prerelease: true
