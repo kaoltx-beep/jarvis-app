@@ -111,8 +111,15 @@ public class MainActivity extends Activity {
     }
 
     private void handleWebPermission(PermissionRequest request) {
-        String origin = request.getOrigin().toString();
-        if (!origin.startsWith("https://kaoltx-beep.github.io/")) { request.deny(); return; }
+        Uri origin = request.getOrigin();
+        // Web origins are serialized without a trailing slash on Android.
+        // Validate the exact HTTPS host so GitHub Pages camera/microphone access works.
+        if (origin == null
+                || !"https".equalsIgnoreCase(origin.getScheme())
+                || !"kaoltx-beep.github.io".equalsIgnoreCase(origin.getHost())) {
+            request.deny();
+            return;
+        }
         java.util.ArrayList<String> needed = new java.util.ArrayList<>();
         for (String resource : request.getResources()) {
             if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource) && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.CAMERA);
