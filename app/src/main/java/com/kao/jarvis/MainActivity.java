@@ -61,7 +61,11 @@ public class MainActivity extends Activity {
         textToSpeech = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS && textToSpeech != null) {
                 int languageStatus = textToSpeech.setLanguage(new Locale("th", "TH"));
-                thaiTtsReady = languageStatus >= TextToSpeech.LANG_AVAILABLE;
+                thaiTtsReady = languageStatus == TextToSpeech.LANG_AVAILABLE
+                        || languageStatus == TextToSpeech.LANG_COUNTRY_AVAILABLE
+                        || languageStatus == TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE;
+            } else {
+                thaiTtsReady = false;
             }
         });
         webView.addJavascriptInterface(new JarvisNativeBridge(), "JarvisNative");
@@ -90,6 +94,16 @@ public class MainActivity extends Activity {
     }
 
     private final class JarvisNativeBridge {
+        @JavascriptInterface
+        public boolean isReady() {
+            return thaiTtsReady && textToSpeech != null;
+        }
+
+        @JavascriptInterface
+        public boolean isSpeaking() {
+            return textToSpeech != null && textToSpeech.isSpeaking();
+        }
+
         @JavascriptInterface
         public boolean speak(String text) {
             if (!thaiTtsReady || textToSpeech == null || text == null || text.trim().isEmpty()) return false;
