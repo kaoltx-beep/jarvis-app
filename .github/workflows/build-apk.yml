@@ -6,6 +6,10 @@ on:
     branches: [ main ]
     paths:
       - 'app/**'
+      - '.github/workflows/build-apk.yml'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
 
 permissions:
   contents: write
@@ -43,20 +47,20 @@ jobs:
           fi
           gradle --no-daemon assembleRelease
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/Jarvis-Android-v0.2.0.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/Jarvis-Android-v0.3.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis-Android-v0.2.0
-          path: dist/Jarvis-Android-v0.2.0.apk
+          name: Jarvis-Android-v0.3.0
+          path: dist/Jarvis-Android-v0.3.0.apk
           if-no-files-found: error
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: jarvis-v0.2.0
-          name: Jarvis Android v0.2.0
+          tag_name: jarvis-v0.3.0
+          name: Jarvis Android v0.3.0
           body: |
-            Jarvis Android v0.2.0.
-            Adds native Thai text-to-speech and safer memory separation for old unconfirmed notes.
-          files: dist/Jarvis-Android-v0.2.0.apk
+            Jarvis Android app using the existing Jarvis web app.
+            Camera and microphone permissions are requested only when needed.
+          files: dist/Jarvis-Android-v0.3.0.apk
           overwrite_files: true
           prerelease: true

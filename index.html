@@ -567,58 +567,78 @@
     let cachedFemaleThaiVoice = null;
     let activeSpeech = null;
 
+    function hasAndroidSpeechBridge() {
+      return Boolean(window.JarvisNative
+        && typeof window.JarvisNative.speak === "function"
+        && typeof window.JarvisNative.stop === "function");
+    }
+
     function pickCuteFemaleThaiVoice() {
       try {
         if (!("speechSynthesis" in window)) return null;
         const voices = window.speechSynthesis.getVoices() || [];
         const thaiVoices = voices.filter(v => (v.lang || "").toLowerCase().startsWith("th"));
         if (!thaiVoices.length) return null;
-
-        // Prefer Thai voices whose installed voice name identifies a feminine voice.
-        const femaleHints = [
-          "premwadee", "kanya", "narisa", "female", "woman", "girl",
-          "th-th-x-tha", "th-th-x-thb", "google ภาษาไทย"
-        ];
+        const femaleHints = ["premwadee", "kanya", "narisa", "female", "woman", "girl", "th-th-x-tha", "th-th-x-thb", "google ภาษาไทย"];
         const maleHints = ["male", "man", "boy"];
         const ranked = thaiVoices.map((voice, index) => {
           const label = ((voice.name || "") + " " + (voice.voiceURI || "")).toLowerCase();
           let score = 0;
-          femaleHints.forEach((hint, rank) => {
-            if (label.includes(hint)) score += 100 - rank;
-          });
-          maleHints.forEach(hint => {
-            if (label.includes(hint)) score -= 100;
-          });
+          femaleHints.forEach((hint, rank) => { if (label.includes(hint)) score += 100 - rank; });
+          maleHints.forEach(hint => { if (label.includes(hint)) score -= 100; });
           return { voice, score, index };
         }).sort((a, b) => b.score - a.score || a.index - b.index);
-
         return ranked[0].voice;
-      } catch (e) {
-        return null;
-      }
+      } catch (e) { return null; }
     }
 
     if ("speechSynthesis" in window) {
       cachedFemaleThaiVoice = pickCuteFemaleThaiVoice();
-      window.speechSynthesis.onvoiceschanged = () => {
-        cachedFemaleThaiVoice = pickCuteFemaleThaiVoice();
-      };
+      window.speechSynthesis.onvoiceschanged = () => { cachedFemaleThaiVoice = pickCuteFemaleThaiVoice(); };
     }
 
     function stopSpeaking() {
-      if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
+      if (hasAndroidSpeechBridge()) {
+        try { window.JarvisNative.stop(); } catch (e) { /* native bridge may be closing */ }
+      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       activeSpeech = null;
     }
 
     function speakText(text) {
-      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-        showToast("อุปกรณ์นี้ยังไม่รองรับการอ่านออกเสียง");
-        return;
-      }
       const cleanText = String(text || "").replace(/[\\*_#>]/g, " ").replace(/\x60/g, " ").replace(/-\s/g, " ").trim();
       if (!cleanText) { showToast("ไม่มีข้อความให้อ่าน"); return; }
-      stopSpeaking();
+
+      // In the Android app, use the phone's installed Thai TTS engine first.
+      // Do not fall back to Web Speech inside WebView: it may exist but have no usable voice.
+      if (hasAndroidSpeechBridge()) {
+        try {
+          if (window.JarvisNative.isSpeaking && window.JarvisNative.isSpeaking()) {
+            window.JarvisNative.stop();
+            showToast("หยุดอ่านแล้ว");
+            return;
+          }
+          if (!window.JarvisNative.isReady || !window.JarvisNative.isReady()) {
+            showToast("เสียงภาษาไทยของ Android ยังไม่พร้อม กรุณาตรวจว่ามีเสียงภาษาไทยติดตั้งในมือถือ");
+            return;
+          }
+          if (window.JarvisNative.speak(cleanText)) showToast("กำลังอ่านออกเสียงภาษาไทย");
+          else showToast("เริ่มอ่านไม่สำเร็จ ตรวจเสียงภาษาไทยในมือถือ");
+        } catch (e) { showToast("ระบบเสียง Android ใช้งานไม่ได้"); }
+        return;
+      }
+
+      // Normal browser fallback for devices that do not have the Android bridge.
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+        showToast("เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง");
+        return;
+      }
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+        activeSpeech = null;
+        showToast("หยุดอ่านแล้ว");
+        return;
+      }
       try {
         const utter = new SpeechSynthesisUtterance(cleanText);
         activeSpeech = utter;
@@ -636,10 +656,7 @@
         };
         utter.onstart = () => { if (activeSpeech === utter) showToast("กำลังอ่านออกเสียง"); };
         window.speechSynthesis.speak(utter);
-      } catch (e) {
-        activeSpeech = null;
-        showToast("ไม่สามารถอ่านออกเสียงได้");
-      }
+      } catch (e) { activeSpeech = null; showToast("ไม่สามารถอ่านออกเสียงได้"); }
     }
 
     function copyText(text) {
