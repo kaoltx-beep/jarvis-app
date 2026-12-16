@@ -175,7 +175,7 @@
           </div>
           <div class="min-w-0 flex-1">
             <div class="font-semibold text-sm text-gray-900 truncate">อัปเดตแอปจาก GitHub</div>
-            <div id="status-version-text" class="text-xs text-gray-500 truncate">เวอร์ชัน 1.3 (สลับ AI สำรองอัตโนมัติแล้ว)</div>
+            <div id="status-version-text" class="text-xs text-gray-500 truncate">เวอร์ชัน 1.4 (ตั้งชื่อโมเดล AI ได้) </div>
           </div>
           <svg class="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v.01M12 12v.01M12 18v.01" />
@@ -276,7 +276,7 @@
       <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
         <div>
           <div class="font-bold text-base text-gray-900">เมนูจัดการแอป</div>
-          <div class="text-xs text-gray-500">เวอร์ชัน 1.3 • เก็บข้อมูลในเครื่อง</div>
+          <div class="text-xs text-gray-500">เวอร์ชัน 1.4 • เก็บข้อมูลในเครื่อง</div>
         </div>
         <button id="btn-close-drawer" type="button" class="p-1.5 rounded-full hover:bg-gray-100">
           <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -335,13 +335,21 @@
             </div>
           </div>
           <div>
+            <label for="input-gemini-model" class="block text-xs font-semibold text-gray-700 mb-1">ชื่อโมเดล Gemini</label>
+            <input id="input-gemini-model" type="text" autocomplete="off" spellcheck="false" placeholder="gemini-3.8-flash" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-gray-900" />
+          </div>
+          <div>
             <label for="input-groq-key" class="block text-xs font-semibold text-gray-700 mb-1">คีย์ Groq (ตัวสำรอง ข้อความเท่านั้น)</label>
             <div class="flex gap-2">
               <input id="input-groq-key" type="password" autocomplete="off" placeholder="วางคีย์ Groq แยกต่างหาก" class="flex-1 min-w-0 border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-gray-900" />
               <button type="button" data-toggle-key="input-groq-key" class="px-3 py-2 rounded-xl bg-gray-100 text-xs font-medium text-gray-700">ดู</button>
             </div>
           </div>
-          <p class="text-[11px] text-gray-500 leading-relaxed">ปกติจะใช้ Gemini ก่อน หาก Gemini โหลดสูงหรือเชื่อมต่อไม่ได้หลังลองซ้ำ ระบบจะเปลี่ยนไปใช้ Groq ให้อัตโนมัติ เฉพาะข้อความเท่านั้น</p>
+          <div>
+            <label for="input-groq-model" class="block text-xs font-semibold text-gray-700 mb-1">ชื่อโมเดล Groq</label>
+            <input id="input-groq-model" type="text" autocomplete="off" spellcheck="false" placeholder="openai/gpt-oss-120b" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-gray-900" />
+          </div>
+          <p class="text-[11px] text-gray-500 leading-relaxed">Gemini ใช้ตอบข้อความและดูภาพเป็นหลัก หากเรียกไม่สำเร็จจะลอง Groq อัตโนมัติสำหรับข้อความเท่านั้น โดย Groq ไม่รับภาพในโหมดนี้ สามารถเปลี่ยนชื่อโมเดลได้ที่ช่องด้านบน</p>
         </div>
 
         <div class="flex gap-2 pt-2">
@@ -409,12 +417,14 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.3';
+    const APP_VERSION = '1.4';
     const STORAGE_KEYS = {
       PROVIDER: 'jarvis_provider_v1',
       API_KEY: 'jarvis_api_key_v1',
       GEMINI_KEY: 'jarvis_gemini_api_key_v1',
       GROQ_KEY: 'jarvis_groq_api_key_v1',
+      GEMINI_MODEL: 'jarvis_gemini_model_v1',
+      GROQ_MODEL: 'jarvis_groq_model_v1',
       MEMORY: 'jarvis_memory_v1',
       CHAT: 'jarvis_chat_v1',
       GITHUB_URL: 'jarvis_github_url_v1',
@@ -465,6 +475,8 @@
     let state = {
       geminiApiKey: safeGet(STORAGE_KEYS.GEMINI_KEY, ''),
       groqApiKey: safeGet(STORAGE_KEYS.GROQ_KEY, ''),
+      geminiModel: safeGet(STORAGE_KEYS.GEMINI_MODEL, 'gemini-3.8-flash'),
+      groqModel: safeGet(STORAGE_KEYS.GROQ_MODEL, 'openai/gpt-oss-120b'),
       memory: safeGet(STORAGE_KEYS.MEMORY, DEFAULT_MEMORY),
       githubUrl: safeGet(STORAGE_KEYS.GITHUB_URL, 'https://kaoltx-beep.github.io/jarvis-app/'),
       mode: safeGet(STORAGE_KEYS.MODE, 'general'),
@@ -823,7 +835,8 @@
     }
 
     async function callGemini(userText, imgBase64, imgMime, systemPrompt) {
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(state.geminiApiKey.trim());
+      const model = (state.geminiModel || 'gemini-3.8-flash').trim();
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(state.geminiApiKey.trim());
       const parts = [{ text: userText }];
       if (imgBase64) parts.push({ inlineData: { mimeType: imgMime || 'image/jpeg', data: imgBase64 } });
       const res = await requestAI(url, {
@@ -849,7 +862,7 @@
           'Authorization': 'Bearer ' + state.groqApiKey.trim()
         },
         body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
+          model: (state.groqModel || 'openai/gpt-oss-120b').trim(),
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userText }
@@ -877,13 +890,11 @@
         updateStatusUI();
         return { text: reply, provider: 'gemini' };
       } catch (geminiError) {
-        const retryable = Boolean(geminiError && (geminiError.retryable || geminiError.status === 429 || geminiError.status >= 500));
         if (imgBase64) {
-          throw new Error('Gemini ใช้งานไม่ได้หลังลองเชื่อมต่อซ้ำ จึงยังวิเคราะห์ภาพนี้ไม่ได้ เพราะ Groq ตัวสำรองรองรับเฉพาะข้อความ กรุณาลองส่งภาพใหม่เมื่อ Gemini กลับมาใช้งานได้');
+          throw new Error('Gemini ใช้งานไม่ได้: ' + (geminiError && geminiError.message ? geminiError.message : 'ไม่ทราบสาเหตุ') + ' ภาพนี้ยังส่งต่อให้ Groq ไม่ได้ เพราะ Groq สำรองรองรับเฉพาะข้อความ กรุณาตรวจคีย์หรือชื่อโมเดล Gemini แล้วลองใหม่');
         }
-        if (!retryable) throw geminiError;
         if (!state.groqApiKey || state.groqApiKey.trim().length < 6) {
-          throw new Error('Gemini โหลดสูงหรือเชื่อมต่อไม่ได้หลังลองซ้ำ และยังไม่ได้ใส่คีย์ Groq สำรอง กรุณาเพิ่มคีย์ Groq ในหน้าตั้งค่า');
+          throw new Error('Gemini ใช้งานไม่ได้: ' + (geminiError && geminiError.message ? geminiError.message : 'ไม่ทราบสาเหตุ') + ' และยังไม่มีคีย์ Groq สำรอง');
         }
         try {
           const reply = await callGroq(userText, systemPrompt);
@@ -891,7 +902,7 @@
           updateStatusUI();
           return { text: reply, provider: 'groq' };
         } catch (groqError) {
-          throw new Error('Gemini และ Groq ใช้งานไม่ได้ในตอนนี้: ' + (groqError && groqError.message ? groqError.message : 'กรุณาลองใหม่ภายหลัง'));
+          throw new Error('Gemini ล้มเหลว (' + (geminiError && geminiError.message ? geminiError.message : 'ไม่ทราบสาเหตุ') + ') และ Groq ล้มเหลว (' + (groqError && groqError.message ? groqError.message : 'ไม่ทราบสาเหตุ') + ')');
         }
       }
     }
@@ -1224,6 +1235,8 @@
       closeDrawer();
       document.getElementById('input-gemini-key').value = state.geminiApiKey;
       document.getElementById('input-groq-key').value = state.groqApiKey;
+      document.getElementById('input-gemini-model').value = state.geminiModel;
+      document.getElementById('input-groq-model').value = state.groqModel;
       openModal('modal-settings');
     }
 
@@ -1268,8 +1281,12 @@
     document.getElementById('btn-save-settings').addEventListener('click', () => {
       state.geminiApiKey = document.getElementById('input-gemini-key').value.trim();
       state.groqApiKey = document.getElementById('input-groq-key').value.trim();
+      state.geminiModel = document.getElementById('input-gemini-model').value.trim() || 'gemini-3.8-flash';
+      state.groqModel = document.getElementById('input-groq-model').value.trim() || 'openai/gpt-oss-120b';
       safeSet(STORAGE_KEYS.GEMINI_KEY, state.geminiApiKey);
       safeSet(STORAGE_KEYS.GROQ_KEY, state.groqApiKey);
+      safeSet(STORAGE_KEYS.GEMINI_MODEL, state.geminiModel);
+      safeSet(STORAGE_KEYS.GROQ_MODEL, state.groqModel);
       updateStatusUI();
       renderMessages();
       closeModal('modal-settings');
@@ -1464,3 +1481,5 @@
   </script>
 </body>
 </html>
+
+[executed on device: localhost (0de77377-27ef-4fa2-87db-8c17c669e839)]
