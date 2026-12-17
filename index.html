@@ -442,24 +442,28 @@
 
         <div class="space-y-3">
           <div>
-            <label for="select-provider" class="block text-xs font-semibold text-zinc-300 mb-1">เลือกค่าย AI</label>
-            <select id="select-provider" class="w-full border border-zinc-700 rounded-xl px-3 py-2.5 text-sm bg-zinc-950 text-zinc-100 focus:outline-none focus:border-zinc-400">
-              <option value="gemini">Google Gemini (แนะนำ • ดูภาพบอร์ดได้ • ฟรีโควตา)</option>
-              <option value="groq">Groq (ตอบไวมาก • ข้อความอย่างเดียว)</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="input-api-key" class="block text-xs font-semibold text-zinc-300 mb-1">คีย์ API ของคุณ</label>
+            <label for="input-groq-key" class="block text-xs font-semibold text-zinc-300 mb-1">คีย์ Groq (ใช้กับข้อความและภาพ)</label>
             <div class="flex gap-2">
-              <input id="input-api-key" type="password" placeholder="วางคีย์ที่นี่ (Gemini ขึ้นต้นด้วย AIza)" class="flex-1 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm bg-zinc-950 text-zinc-100 focus:outline-none focus:border-zinc-400" />
-              <button id="btn-toggle-key" type="button" class="px-3 py-2 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-medium hover:bg-zinc-700">ดู</button>
+              <input id="input-groq-key" type="password" autocomplete="off" placeholder="วางคีย์ Groq แยกต่างหาก" class="flex-1 min-w-0 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm bg-zinc-950 text-zinc-100 focus:outline-none focus:border-zinc-400" />
+              <button type="button" data-toggle-key="input-groq-key" class="px-3 py-2 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-medium hover:bg-zinc-700">ดู</button>
             </div>
           </div>
+          <div>
+            <label for="input-gemini-key" class="block text-xs font-semibold text-zinc-300 mb-1">คีย์ Gemini เดิม (เก็บไว้ ไม่เรียกใช้อัตโนมัติ)</label>
+            <div class="flex gap-2">
+              <input id="input-gemini-key" type="password" autocomplete="off" placeholder="คีย์ Gemini ที่เคยบันทึกไว้" class="flex-1 min-w-0 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm bg-zinc-950 text-zinc-100 focus:outline-none focus:border-zinc-400" />
+              <button type="button" data-toggle-key="input-gemini-key" class="px-3 py-2 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-medium hover:bg-zinc-700">ดู</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">รุ่น AI ที่ใช้อัตโนมัติ</label>
+            <div class="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-xs text-zinc-300 leading-relaxed">ข้อความ: openai/gpt-oss-120b (สำรอง openai/gpt-oss-20b)<br>ภาพ: qwen/qwen3.8-27b</div>
+          </div>
+          <p class="text-[11px] text-zinc-400 leading-relaxed">แอปจะใช้ Groq เท่านั้น ไม่สลับไป Gemini เอง คีย์ Gemini เดิมยังเก็บไว้ในเครื่องและไม่ถูกลบ</p>
         </div>
 
         <div class="flex gap-2 pt-2">
-          <button id="btn-clear-key" type="button" class="px-4 py-2.5 rounded-xl border border-zinc-700 text-sm font-medium text-zinc-200 hover:bg-zinc-800">ลบคีย์</button>
+          <button id="btn-clear-key" type="button" class="px-4 py-2.5 rounded-xl border border-zinc-700 text-sm font-medium text-zinc-200 hover:bg-zinc-800">ลบคีย์ Groq</button>
           <button id="btn-save-settings" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-zinc-100 text-black text-sm font-semibold hover:bg-white">บันทึกการตั้งค่า</button>
         </div>
       </div>
@@ -613,6 +617,10 @@
     const STORAGE_KEYS = {
       PROVIDER: 'jarvis_provider_v1',
       API_KEY: 'jarvis_api_key_v1',
+      GEMINI_KEY: 'jarvis_gemini_api_key_v1',
+      GROQ_KEY: 'jarvis_groq_api_key_v1',
+      GEMINI_MODEL: 'jarvis_gemini_model_v1',
+      GROQ_MODEL: 'jarvis_groq_model_v1',
       MEMORY: 'jarvis_memory_v1',
       CHAT: 'jarvis_chat_v1',
       GITHUB_URL: 'jarvis_github_url_v1',
@@ -664,8 +672,9 @@
     }
 
     let state = {
-      provider: safeGet(STORAGE_KEYS.PROVIDER, 'gemini'),
-      apiKey: safeGet(STORAGE_KEYS.API_KEY, ''),
+      geminiApiKey: safeGet(STORAGE_KEYS.GEMINI_KEY, ''),
+      groqApiKey: safeGet(STORAGE_KEYS.GROQ_KEY, ''),
+      geminiModel: safeGet(STORAGE_KEYS.GEMINI_MODEL, 'gemini-3.8-flash'),
       memory: safeGet(STORAGE_KEYS.MEMORY, DEFAULT_MEMORY),
       githubUrl: safeGet(STORAGE_KEYS.GITHUB_URL, 'https://kaoltx-beep.github.io/jarvis-app/'),
       mode: safeGet(STORAGE_KEYS.MODE, 'general'),
@@ -680,6 +689,24 @@
       loadingSub: 'อ่านสมุดจำในเครื่อง',
       loadingStartedAt: 0
     };
+
+    const GROQ_TEXT_MODEL = 'openai/gpt-oss-120b';
+    const GROQ_TEXT_FALLBACK_MODEL = 'openai/gpt-oss-20b';
+    const GROQ_VISION_MODEL = 'qwen/qwen3.8-27b';
+
+    // ย้ายคีย์จากช่องรวมรุ่นเก่าไปเก็บแยกตามค่าย โดยไม่ลบคีย์เดิมหรือเขียนทับคีย์ที่มีอยู่แล้ว
+    const legacyApiKey = safeGet(STORAGE_KEYS.API_KEY, '');
+    const legacyProvider = safeGet(STORAGE_KEYS.PROVIDER, 'gemini');
+    if (legacyApiKey && legacyApiKey.trim().length > 5) {
+      if (legacyProvider === 'groq' && !state.groqApiKey) {
+        state.groqApiKey = legacyApiKey;
+        safeSet(STORAGE_KEYS.GROQ_KEY, state.groqApiKey);
+      } else if (legacyProvider !== 'groq' && !state.geminiApiKey) {
+        state.geminiApiKey = legacyApiKey;
+        safeSet(STORAGE_KEYS.GEMINI_KEY, state.geminiApiKey);
+      }
+    }
+    safeSet(STORAGE_KEYS.GROQ_MODEL, GROQ_TEXT_MODEL);
 
     try {
       const rawIdeas = safeGet(STORAGE_KEYS.IDEAS, '[]');
@@ -736,7 +763,7 @@
     }
 
     function updateMenuBadges() {
-      const hasKey = Boolean(state.apiKey && state.apiKey.trim().length > 5);
+      const hasKey = Boolean(state.groqApiKey && state.groqApiKey.trim().length > 5);
       const memCount = state.memory.split('\n').filter(l => l.trim()).length;
       const ideasCount = Array.isArray(state.savedIdeas) ? state.savedIdeas.length : 0;
       const musicCount = (typeof musicPlaylist !== 'undefined' && Array.isArray(musicPlaylist)) ? musicPlaylist.length : 0;
@@ -783,15 +810,14 @@
       const meta = MODE_META[state.mode] || MODE_META.general;
       headerTitleEl.textContent = meta.title;
 
-      if (state.apiKey && state.apiKey.trim().length > 5) {
+      if (state.groqApiKey && state.groqApiKey.trim().length > 5) {
         keyDotEl.classList.remove('bg-amber-400');
         keyDotEl.classList.add('bg-emerald-500');
-        const label = state.provider === 'groq' ? 'Groq' : 'Gemini';
-        statusKeyTextEl.textContent = 'เชื่อมต่อ ' + label + ' ด้วยคีย์ส่วนตัวแล้ว';
+        statusKeyTextEl.textContent = 'พร้อมใช้ Groq สำหรับข้อความและภาพ';
       } else {
         keyDotEl.classList.remove('bg-emerald-500');
         keyDotEl.classList.add('bg-amber-400');
-        statusKeyTextEl.textContent = 'โหมดทดลอง (กดเพื่อใส่คีย์ Gemini หรือ Groq)';
+        statusKeyTextEl.textContent = 'ยังไม่ได้ใส่คีย์ Groq (คีย์ Gemini เดิมยังเก็บอยู่)';
       }
 
       const lineCount = state.memory.split('\n').filter(l => l.trim()).length;
@@ -894,10 +920,19 @@
         if (msg.role === 'user') {
           wrapper.className = 'flex flex-col items-end gap-1.5';
           if (msg.hasImage) {
-            const badge = document.createElement('div');
-            badge.className = 'text-[11px] bg-blue-950 text-blue-300 border border-blue-800 px-2.5 py-1 rounded-full';
-            badge.textContent = 'แนบภาพให้ AI ดูแล้ว';
-            wrapper.appendChild(badge);
+            if (msg.imagePreview && /^data:image\/(jpeg|png|webp);base64,/i.test(msg.imagePreview)) {
+              const preview = document.createElement('img');
+              preview.src = msg.imagePreview;
+              preview.alt = 'ภาพที่แนบในข้อความ';
+              preview.loading = 'lazy';
+              preview.className = 'max-w-[78%] max-h-64 rounded-2xl border border-zinc-700 object-contain bg-zinc-950';
+              wrapper.appendChild(preview);
+            } else {
+              const badge = document.createElement('div');
+              badge.className = 'text-[11px] bg-blue-950 text-blue-300 border border-blue-800 px-2.5 py-1 rounded-full';
+              badge.textContent = 'มีภาพแนบจากประวัติเดิม';
+              wrapper.appendChild(badge);
+            }
           }
           const bubble = document.createElement('div');
           bubble.className = 'max-w-[85%] bg-zinc-800 text-zinc-100 rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap';
@@ -977,7 +1012,7 @@
 
           const caption = document.createElement('div');
           caption.className = 'text-[11px] text-zinc-500';
-          caption.textContent = (state.apiKey ? (state.provider === 'groq' ? 'ตอบผ่าน Groq' : 'ตอบผ่าน Gemini') : 'โหมดทดลอง') + ' • อ่านจากสมุดจำในเครื่องแล้ว';
+          caption.textContent = (state.groqApiKey ? 'ตอบผ่าน Groq' : 'โหมดทดลอง') + ' • อ่านจากสมุดจำในเครื่องแล้ว';
           wrapper.appendChild(caption);
         }
         chatMessagesEl.appendChild(wrapper);
@@ -1014,7 +1049,14 @@
     }
 
     function saveMessages() {
-      const trimmed = state.messages.slice(-40);
+      const trimmed = state.messages.slice(-40).map((msg, index, arr) => {
+        if (msg.role === 'user' && msg.imagePreview && index < arr.length - 12) {
+          const copy = { ...msg };
+          delete copy.imagePreview;
+          return copy;
+        }
+        return msg;
+      });
       safeSet(STORAGE_KEYS.CHAT, JSON.stringify(trimmed));
     }
 
@@ -1027,79 +1069,112 @@
       if (subEl) subEl.textContent = sub;
     }
 
+    async function requestAI(url, options) {
+      let lastError = null;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 25000);
+        try {
+          const response = await fetch(url, { ...options, signal: controller.signal });
+          clearTimeout(timeout);
+          if ((response.status === 429 || response.status >= 500) && attempt < 2) {
+            await new Promise(resolve => setTimeout(resolve, 650));
+            continue;
+          }
+          return response;
+        } catch (error) {
+          clearTimeout(timeout);
+          lastError = error;
+          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 400));
+        }
+      }
+      if (lastError && lastError.name === 'AbortError') throw new Error('AI ใช้เวลานานเกินไป กรุณาลองใหม่');
+      throw new Error('เชื่อมต่อ Groq ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');
+    }
+
+    async function readAIResponse(response) {
+      let data = {};
+      try { data = await response.json(); } catch (e) { throw new Error('Groq ส่งข้อมูลกลับมาไม่ถูกต้อง'); }
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) throw new Error('คีย์ Groq ไม่ถูกต้อง หรือยังไม่มีสิทธิ์ใช้งาน');
+        if (response.status === 400) throw new Error('คำขอไม่ถูกต้องหรือโมเดลไม่รองรับข้อมูลที่ส่ง');
+        if (response.status === 404) throw new Error('ไม่พบโมเดล Groq ที่เรียกใช้');
+        if (response.status === 413) throw new Error('ภาพหรือข้อความมีขนาดใหญ่เกินไป');
+        if (response.status === 429) throw new Error('Groq ใช้งานครบโควตาหรือมีผู้ใช้มาก กรุณารอสักครู่');
+        if (response.status >= 500) throw new Error('ระบบ Groq ขัดข้องชั่วคราว กรุณาลองใหม่');
+        throw new Error('เรียก Groq ไม่สำเร็จ (รหัส ' + response.status + ')');
+      }
+      return data;
+    }
+
+    async function callGroq(userText, systemPrompt, model, imgBase64, imgMime) {
+      const userContent = imgBase64 ? [
+        { type: 'text', text: userText },
+        { type: 'image_url', image_url: { url: 'data:' + (imgMime || 'image/jpeg') + ';base64,' + imgBase64 } }
+      ] : userText;
+      const response = await requestAI('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + state.groqApiKey.trim() },
+        body: JSON.stringify({
+          model,
+          messages: [ { role: 'system', content: systemPrompt }, { role: 'user', content: userContent } ]
+        })
+      });
+      const data = await readAIResponse(response);
+      const reply = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (typeof reply !== 'string' || !reply.trim()) throw new Error('Groq ไม่ได้ส่งข้อความตอบกลับ');
+      return reply;
+    }
+
     async function callAI(userText, imgBase64, imgMime) {
-      setThinkingStage('กำลังอ่านสมุดจำในเครื่อง', 'เตรียมข้อมูลเดิมก่อนตอบ');
       const modeInfo = MODE_META[state.mode] || MODE_META.general;
-      const systemPrompt = modeInfo.instruction + '\n\nข้อมูลจากสมุดจำในเครื่องของผู้ใช้:\n' + state.memory;
+      const imageSafetyPrompt = imgBase64 ? '\n\nคำแนะนำเมื่อได้รับภาพอุปกรณ์อิเล็กทรอนิกส์: ตอบเป็นภาษาไทยง่ายๆ ทีละขั้น เริ่มจากบอกสิ่งที่เห็นและระดับความมั่นใจ หากภาพไม่ชัดหรืออ่านชื่อขา/สัญลักษณ์ไม่ได้ ให้บอกว่าไม่แน่ใจและขอภาพระยะใกล้ ห้ามเดาหมายเลขขา สีสาย หรือจุดต่อจากภาพอย่างเดียว ก่อนแนะนำให้ต่อสายให้ย้ำว่าต้องปิดเครื่อง ถอดปลั๊ก และแยกแบตเตอรี่ก่อน ห้ามให้แตะวงจรไฟบ้านหรือคาปาซิเตอร์ที่อาจมีประจุค้าง ให้ตรวจด้วยมิเตอร์และคู่มือรุ่นจริงก่อนต่อสายทุกครั้ง' : '';
+      const systemPrompt = modeInfo.instruction + '\n\nข้อมูลจากสมุดจำในเครื่องของผู้ใช้:\n' + state.memory + imageSafetyPrompt;
 
-      if (!state.apiKey || state.apiKey.trim().length < 6) {
-        setThinkingStage('กำลังเตรียมคำตอบทดลอง', 'ยังไม่ได้ใส่คีย์ AI');
-        await new Promise(r => setTimeout(r, 450));
-        if (imgBase64) {
-          return 'ได้รับภาพแล้วครับ (ตอนนี้อยู่ในโหมดทดลอง) หากต้องการให้ AI วิเคราะห์ภาพบอร์ดหรืออะไหล่จริง กรุณาใส่คีย์ Google Gemini ในหน้าตั้งค่ามุมขวาบนครับ';
-        }
-        if (userText.includes('สมุดจำ') || userText.includes('สรุปงาน')) {
-          return 'ในสมุดจำเครื่องตอนนี้มีข้อมูลที่บันทึกไว้ดังนี้ครับ:\n\n' + state.memory + '\n\n(ตอนนี้ยังอยู่ในโหมดทดลอง หากใส่คีย์ Gemini หรือ Groq ที่รูปเฟืองมุมขวาบน ผมจะตอบคำถามจริงได้ทุกเรื่องเลยครับ)';
-        }
-        if (userText.includes('เปิดไม่ติด')) {
-          return 'แนวทางเช็กบอร์ดเปิดไม่ติดแบบง่ายๆ (โหมดทดลอง):\n1. วัดไฟเข้าที่แจ็คหรือหัวเสียบว่ามีไฟมาถึงบอร์ดไหม\n2. ตั้งมัลติมิเตอร์โหมดวัดเสียงช็อต แตะกราวด์กับจุดไฟเลี้ยงหลักว่ามีเสียงร้องยาวไหม\n3. ดูด้วยตาเปล่าว่ามีตัวเก็บประจุบวมหรือไอซีไหม้หรือไม่';
-        }
-        if (userText.includes('สวิตช์')) {
-          return 'แผนต่อสวิตช์สลับคีย์บอร์ด 2 เครื่อง (โหมดทดลอง):\nหัวใจสำคัญคือต้องตัดสายทั้ง 4 เส้น (แดง ดำ ขาว เขียว) พร้อมกันโดยใช้สวิตช์โยก 12 ขา ขากลางต่อเข้าช่องเสียบคีย์บอร์ด ขาซ้ายไปคอม 1 และขาขวาไปคอม 2 ห้ามมัดสายไฟบวกรวมกันเด็ดขาดครับ';
-        }
-        return 'ได้รับข้อความแล้วครับ: "' + userText + '"\n\nตอนนี้แอปทำงานในโหมดทดลองบนเครื่องของคุณ แตะเมนูมุมซ้ายบนเพื่อใส่คีย์ Gemini (ขึ้นต้นด้วย AIza) หรือ Groq แล้วคุยจริงได้เลยครับ';
+      if (!state.groqApiKey || state.groqApiKey.trim().length < 6) {
+        throw new Error('ยังไม่มีคีย์ Groq กรุณาใส่คีย์ Groq ในหน้าตั้งค่า');
       }
 
-      if (state.provider === 'gemini') {
-        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(state.apiKey.trim());
-        const parts = [{ text: userText }];
-        if (imgBase64) {
-          parts.push({ inlineData: { mimeType: imgMime || 'image/jpeg', data: imgBase64 } });
-        }
-        setThinkingStage(imgBase64 ? 'กำลังส่งภาพและคำถามให้ Gemini' : 'กำลังส่งคำถามให้ Gemini', 'รอระบบ AI ประมวลผล');
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: 'user', parts }]
-          })
-        });
-        const data = await res.json();
-        setThinkingStage('กำลังอ่านคำตอบจาก Gemini', 'ตรวจสอบข้อความที่ AI ส่งกลับมา');
-        if (!res.ok) {
-          throw new Error((data.error && data.error.message) || 'เชื่อมต่อ Gemini ไม่สำเร็จ');
-        }
-        const reply = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
-        return reply || 'ไม่ได้รับข้อความตอบกลับจาก Gemini';
-      } else {
-        if (imgBase64) {
-          throw new Error('โหมด Groq รองรับเฉพาะข้อความ หากต้องการส่งภาพให้ AI ดู กรุณาสลับค่ายเป็น Google Gemini ในหน้าตั้งค่าครับ');
-        }
-        const url = 'https://api.groq.com/openai/v1/chat/completions';
-        setThinkingStage('กำลังส่งคำถามให้ Groq', 'รอระบบ AI ประมวลผล');
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + state.apiKey.trim()
-          },
-          body: JSON.stringify({
-            model: 'openai/gpt-oss-120b',
-            messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: userText }
-            ]
-          })
-        });
-        const data = await res.json();
-        setThinkingStage('กำลังอ่านคำตอบจาก Groq', 'ตรวจสอบข้อความที่ AI ส่งกลับมา');
-        if (!res.ok) {
-          throw new Error((data.error && data.error.message) || 'เชื่อมต่อ Groq ไม่สำเร็จ');
-        }
-        const reply = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-        return reply || 'ไม่ได้รับข้อความตอบกลับจาก Groq';
+      if (imgBase64) {
+        setThinkingStage('กำลังส่งภาพให้ Groq Qwen', 'กำลังวิเคราะห์ภาพที่แนบมา');
+        return await callGroq(userText, systemPrompt, GROQ_VISION_MODEL, imgBase64, imgMime);
       }
+
+      setThinkingStage('กำลังส่งคำถามให้ Groq 120B', 'หากรุ่นหลักไม่พร้อม จะลองรุ่นสำรอง 20B');
+      try {
+        return await callGroq(userText, systemPrompt, GROQ_TEXT_MODEL);
+      } catch (primaryError) {
+        setThinkingStage('กำลังลอง Groq รุ่นสำรอง 20B', 'ยังไม่สลับไปใช้ Gemini');
+        try {
+          return await callGroq(userText, systemPrompt, GROQ_TEXT_FALLBACK_MODEL);
+        } catch (fallbackError) {
+          throw new Error('Groq รุ่นหลักและรุ่นสำรองใช้งานไม่ได้: ' + (fallbackError.message || 'กรุณาลองใหม่'));
+        }
+      }
+    }
+
+    async function makeStoredImagePreview(base64Data, mimeType) {
+      if (!base64Data) return '';
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxSide = 360;
+            const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            const ctx = canvas.getContext('2d', { alpha: false });
+            if (!ctx) return resolve('');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.58));
+          } catch (e) { resolve(''); }
+        };
+        img.onerror = () => resolve('');
+        img.src = 'data:' + (mimeType || 'image/jpeg') + ';base64,' + base64Data;
+      });
     }
 
     async function handleSend(overrideText) {
@@ -1128,9 +1203,7 @@
       }
       setPendingImage(null);
 
-      const providerLabel = state.apiKey && state.apiKey.trim().length >= 6
-        ? (state.provider === 'groq' ? 'Groq' : 'Gemini')
-        : 'โหมดทดลอง';
+      const providerLabel = state.groqApiKey && state.groqApiKey.trim().length >= 6 ? 'Groq' : 'โหมดทดลอง';
       const stages = imgData
         ? [
             { title: 'กำลังอ่านสมุดจำในเครื่อง', sub: 'เช็กข้อมูลงานช่างและกติกาการตอบ' },
@@ -1145,7 +1218,8 @@
             { title: 'กำลังเรียบเรียงคำตอบ', sub: 'สรุปให้สั้นและเข้าใจง่าย' }
           ];
 
-      state.messages.push({ id: 'u-' + Date.now(), role: 'user', text: finalText, hasImage: Boolean(imgData) });
+      const imagePreview = imgData ? await makeStoredImagePreview(imgData, imgMime) : '';
+      state.messages.push({ id: 'u-' + Date.now(), role: 'user', text: finalText, hasImage: Boolean(imgData), imagePreview });
       state.isLoading = true;
       state.loadingStartedAt = Date.now();
       state.loadingStatus = stages[0].title;
@@ -1163,12 +1237,12 @@
 
       try {
         const reply = await callAI(finalText, imgData, imgMime);
-        state.messages.push({ id: 'a-' + Date.now(), role: 'ai', text: reply });
+        state.messages.push({ id: 'a-' + Date.now(), role: 'ai', text: reply, provider: 'groq' });
       } catch (err) {
         state.messages.push({
           id: 'e-' + Date.now(),
           role: 'ai',
-          text: 'เกิดข้อผิดพลาดในการเรียก AI: ' + err.message
+          text: 'เกิดข้อผิดพลาดในการเรียก AI: ' + (err && typeof err.message === 'string' ? err.message.replace(/(?:gsk_[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{20,}|Bearer\s+\S+)/g, '[ซ่อนข้อมูลลับ]') : 'กรุณาลองใหม่')
         });
       } finally {
         clearInterval(timerInterval);
@@ -1344,8 +1418,8 @@
 
     function openSettingsModal() {
       closeDrawer();
-      document.getElementById('select-provider').value = state.provider;
-      document.getElementById('input-api-key').value = state.apiKey;
+      document.getElementById('input-groq-key').value = state.groqApiKey;
+      document.getElementById('input-gemini-key').value = state.geminiApiKey;
       openModal('modal-settings');
     }
 
@@ -1375,36 +1449,34 @@
       });
     });
 
-    document.getElementById('btn-toggle-key').addEventListener('click', () => {
-      const inp = document.getElementById('input-api-key');
-      const btn = document.getElementById('btn-toggle-key');
-      if (inp.type === 'password') {
-        inp.type = 'text';
-        btn.textContent = 'ซ่อน';
-      } else {
-        inp.type = 'password';
-        btn.textContent = 'ดู';
-      }
+    document.querySelectorAll('[data-toggle-key]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.getAttribute('data-toggle-key'));
+        const reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        btn.textContent = reveal ? 'ซ่อน' : 'ดู';
+      });
     });
 
     document.getElementById('btn-save-settings').addEventListener('click', () => {
-      state.provider = document.getElementById('select-provider').value;
-      state.apiKey = document.getElementById('input-api-key').value.trim();
-      safeSet(STORAGE_KEYS.PROVIDER, state.provider);
-      safeSet(STORAGE_KEYS.API_KEY, state.apiKey);
+      state.groqApiKey = document.getElementById('input-groq-key').value.trim();
+      state.geminiApiKey = document.getElementById('input-gemini-key').value.trim();
+      safeSet(STORAGE_KEYS.GROQ_KEY, state.groqApiKey);
+      safeSet(STORAGE_KEYS.GEMINI_KEY, state.geminiApiKey);
+      safeSet(STORAGE_KEYS.GROQ_MODEL, GROQ_TEXT_MODEL);
       updateStatusUI();
       renderMessages();
       closeModal('modal-settings');
-      showToast('บันทึกการตั้งค่าแล้ว');
+      showToast('บันทึกการตั้งค่าแล้ว (ใช้งาน Groq เท่านั้น)');
     });
 
     document.getElementById('btn-clear-key').addEventListener('click', () => {
-      document.getElementById('input-api-key').value = '';
-      state.apiKey = '';
-      safeSet(STORAGE_KEYS.API_KEY, '');
+      document.getElementById('input-groq-key').value = '';
+      state.groqApiKey = '';
+      safeSet(STORAGE_KEYS.GROQ_KEY, '');
       updateStatusUI();
       renderMessages();
-      showToast('ลบคีย์ออกจากเครื่องแล้ว');
+      showToast('ลบเฉพาะคีย์ Groq แล้ว (คีย์ Gemini ยังอยู่)');
     });
 
     document.getElementById('btn-save-memory').addEventListener('click', () => {
