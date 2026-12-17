@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Jarvis" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Jarvis ส่วนตัว — ผู้ช่วย AI บนมือถือ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+      background-color: #000000;
+      color: #F4F4F5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .safe-top {
+      padding-top: max(34px, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(34px, env(safe-area-inset-bottom));
+    }
+    .modal-safe-bottom {
+      padding-bottom: max(36px, env(safe-area-inset-bottom));
+    }
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.25); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqBounce 0.9s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; animation-duration: 0.75s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.3s; animation-duration: 1.05s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.1s; animation-duration: 0.85s; }
+    .eq-bar:nth-child(5) { animation-delay: 0.4s; animation-duration: 0.95s; }
+    .eq-bar:nth-child(6) { animation-delay: 0.2s; animation-duration: 0.7s; }
+
+    /* Menu & Modal flair animations */
+    #drawer-backdrop {
+      transition: opacity 0.26s ease;
+    }
+    #drawer-backdrop.drawer-closed {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #drawer {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    #drawer.drawer-closed {
+      transform: translateX(-100%);
+    }
+    @keyframes menuItemPop {
+      0% { opacity: 0; transform: translateX(-14px) scale(0.97); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    #drawer.drawer-open .menu-item-anim {
+      animation: menuItemPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #drawer.drawer-open .menu-item-anim:nth-child(1) { animation-delay: 0.04s; }
+    #drawer.drawer-open .menu-item-anim:nth-child(2) { animation-delay: 0.09s; }
+    #drawer.drawer-open .menu-item-anim:nth-child(3) { animation-delay: 0.14s; }
+    #drawer.drawer-open .menu-item-anim:nth-child(4) { animation-delay: 0.19s; }
+    #drawer.drawer-open .menu-item-anim:nth-child(5) { animation-delay: 0.24s; }
+    #drawer.drawer-open .menu-item-anim:nth-child(6) { animation-delay: 0.29s; }
+    .menu-item-anim {
+      transition: transform 0.15s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .menu-item-anim:active {
+      transform: scale(0.97);
+    }
+    .menu-item-anim:hover .menu-icon-box {
+      transform: scale(1.08) rotate(-3deg);
+    }
+    .menu-icon-box {
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes modalSlideUp {
+      0% { opacity: 0; transform: translateY(28px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-panel-anim {
+      animation: modalSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    button, a {
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active {
+      transform: scale(0.975);
+    }
+    .chip-btn {
+      transition: transform 0.14s ease, background-color 0.18s ease;
+    }
+    .chip-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* OpenCode-style AI thinking & working indicator */
+    @keyframes ocSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes ocPulse {
+      0%, 100% { transform: scale(0.8); opacity: 0.65; }
+      50% { transform: scale(1.15); opacity: 1; }
+    }
+    @keyframes ocSweep {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+    @keyframes ocBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    @keyframes ocShimmerText {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .oc-ring-wrap {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .oc-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: conic-gradient(from 0deg, transparent 0%, #38bdf8 30%, #818cf8 60%, #34d399 88%, transparent 100%);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+      animation: ocSpin 1.1s linear infinite;
+    }
+    .oc-core {
+      position: absolute;
+      inset: 9px;
+      border-radius: 9999px;
+      background: #e4e4e7;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+      animation: ocPulse 1.4s ease-in-out infinite;
+    }
+    .oc-shimmer-text {
+      background: linear-gradient(90deg, #a1a1aa 0%, #ffffff 45%, #38bdf8 60%, #a1a1aa 100%);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: ocShimmerText 2.2s linear infinite;
+    }
+    .oc-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 13px;
+      margin-left: 4px;
+      border-radius: 1px;
+      background: #38bdf8;
+      vertical-align: -2px;
+      animation: ocBlink 0.9s steps(1) infinite;
+    }
+    .oc-sweep-track {
+      position: relative;
+      height: 2px;
+      width: 100%;
+      background: rgba(63, 63, 70, 0.65);
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+    .oc-sweep-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 40%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #818cf8, #34d399, transparent);
+      animation: ocSweep 1.35s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-black text-zinc-100 min-h-screen flex flex-col">
+
+  <!-- App Shell -->
+  <div class="w-full max-w-md mx-auto min-h-screen flex flex-col bg-black relative">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-20 bg-black/95 backdrop-blur border-b border-zinc-800 px-4 pb-3 safe-top flex items-center justify-between">
+      <button id="btn-menu" type="button" aria-label="เปิดเมนู" class="relative p-2 -ml-2 rounded-full hover:bg-zinc-900 active:bg-zinc-800 transition">
+        <svg class="w-6 h-6 text-zinc-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <span id="menu-total-badge" class="hidden absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-black leading-none">0</span>
+      </button>
+
+      <button id="btn-mode-toggle" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:bg-zinc-900 active:bg-zinc-800 transition">
+        <span id="header-title" class="font-semibold text-base text-zinc-100">Jarvis ส่วนตัว</span>
+        <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <button id="btn-settings" type="button" aria-label="ตั้งค่าคีย์และระบบ" class="p-2 -mr-2 rounded-full hover:bg-zinc-900 active:bg-zinc-800 transition relative">
+        <svg class="w-6 h-6 text-zinc-100" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <span id="key-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-black absolute top-2 right-2"></span>
+      </button>
+    </header>
+
+    <!-- Mode Selector Dropdown -->
+    <div id="mode-dropdown" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-30 w-64 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-lg p-1.5">
+      <button type="button" data-mode="general" class="mode-option w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-zinc-800 text-zinc-100 flex items-center justify-between text-sm font-medium">
+        <span>Jarvis ส่วนตัว (ทั่วไป)</span>
+        <span class="text-xs text-zinc-500">คุยทุกเรื่อง</span>
+      </button>
+      <button type="button" data-mode="repair" class="mode-option w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-zinc-800 text-zinc-100 flex items-center justify-between text-sm font-medium">
+        <span>ผู้ช่วยช่างซ่อม</span>
+        <span class="text-xs text-zinc-500">เช็กวงจร/อะไหล่</span>
+      </button>
+      <button type="button" data-mode="note" class="mode-option w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-zinc-800 text-zinc-100 flex items-center justify-between text-sm font-medium">
+        <span>โหมดจดงานด่วน</span>
+        <span class="text-xs text-zinc-500">สรุปสั้นๆ</span>
+      </button>
+    </div>
+
+    <!-- Main Scrollable Content -->
+    <main id="chat-scroll" class="flex-1 overflow-y-auto px-4 pt-4 pb-40 space-y-5">
+
+      <!-- Collapsible IP Webcam Panel -->
+      <section id="camera-panel" class="hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="font-semibold text-sm text-zinc-100">แผงควบคุมกล้อง IP Webcam</div>
+          <button id="btn-close-camera-panel" type="button" class="text-xs text-zinc-400 hover:text-zinc-200 px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700">ซ่อน</button>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="input-cam-url" type="url" placeholder="http://127.0.0.1:8080" class="flex-1 bg-zinc-950 border border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-zinc-400" />
+          <button id="btn-start-cam" type="button" class="px-3 py-2 rounded-xl bg-zinc-100 text-black text-xs font-semibold hover:bg-white shrink-0">เปิดภาพสด</button>
+        </div>
+
+        <div id="cam-stream-box" class="hidden bg-black rounded-xl overflow-hidden relative min-h-44 flex items-center justify-center">
+          <img id="cam-stream-img" alt="ภาพสดจาก IP Webcam" class="w-full max-h-64 object-contain" />
+          <div id="cam-error-msg" class="hidden p-4 text-center text-xs text-amber-200 leading-relaxed"></div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-snap-cam" type="button" class="flex-1 px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">จับภาพจากกล้อง</button>
+          <button id="btn-pick-photo" type="button" class="flex-1 px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-100 text-xs font-semibold hover:bg-zinc-700">เลือกรูป / ถ่ายเอง</button>
+          <button id="btn-stop-cam" type="button" class="px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-medium hover:bg-zinc-700">ปิดภาพ</button>
+        </div>
+        <input id="input-file-photo" type="file" accept="image/*" capture="environment" class="hidden" />
+        <p class="text-[11px] text-zinc-400 leading-relaxed">
+          หมายเหตุ: ภาพสดจาก http://127.0.0.1:8080 จะแสดงได้เมื่อเปิดไฟล์นี้จากในเครื่องมือถือโดยตรง หรือใช้ลิงก์ https ของกล้องครับ
+        </p>
+      </section>
+
+      <!-- Chat Messages Container -->
+      <section id="chat-messages" class="space-y-5"></section>
+
+    </main>
+
+    <!-- Sticky Bottom Bar -->
+    <footer class="sticky bottom-0 z-20 bg-gradient-to-t from-black via-black to-black/90 pt-2 safe-bottom px-4">
+      <!-- Attached Image Preview Bar -->
+      <div id="pending-image-bar" class="hidden mb-2 flex items-center gap-2.5 bg-zinc-900 border border-zinc-800 rounded-2xl p-2">
+        <img id="pending-image-thumb" alt="ภาพที่เตรียมส่ง" class="w-11 h-11 rounded-xl object-cover border border-zinc-700 shrink-0" />
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-semibold text-zinc-100 truncate">แนบภาพสำหรับส่งให้ AI ดูแล้ว</div>
+          <div class="text-[11px] text-zinc-400 truncate">พิมพ์คำถามแล้วกดส่งได้เลยครับ</div>
+        </div>
+        <button id="btn-clear-pending-img" type="button" class="p-1.5 rounded-full hover:bg-gray-200 text-zinc-400 text-xs">✕</button>
+      </div>
+
+      <!-- Quick Chips -->
+      <div id="quick-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2.5">
+        <button type="button" data-prompt="สรุปสิ่งที่บันทึกไว้ในสมุดจำตอนนี้หน่อย" class="chip-btn shrink-0 px-3.5 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-xs font-medium text-zinc-100 transition">สรุปงานในสมุดจำ</button>
+        <button type="button" data-prompt="ช่วยดูภาพนี้หน่อยว่าคือชิ้นส่วนอะไร และเช็กจุดไหนต่อดี" class="chip-btn shrink-0 px-3.5 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-xs font-medium text-zinc-100 transition">ดูภาพบอร์ด/อะไหล่</button>
+        <button type="button" data-prompt="ช่วยเช็กอาการบอร์ดเปิดไม่ติด ควรไล่วัดจุดไหนก่อนแบบเข้าใจง่าย" class="chip-btn shrink-0 px-3.5 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-xs font-medium text-zinc-100 transition">เช็กบอร์ดเปิดไม่ติด</button>
+        <button type="button" data-prompt="วางแผนต่อสวิตช์สลับคีย์บอร์ด 2 เครื่องแบบปลอดภัยทีละขั้น" class="chip-btn shrink-0 px-3.5 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-xs font-medium text-zinc-100 transition">ต่อสวิตช์ 2 เครื่อง</button>
+        <button type="button" data-prompt="บันทึกโน้ตใหม่: " class="chip-btn shrink-0 px-3.5 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 text-xs font-medium text-zinc-100 transition">จดบันทึกด่วน</button>
+      </div>
+
+      <!-- Input Row -->
+      <div class="flex items-center gap-2">
+        <button id="btn-plus" type="button" aria-label="เปิดกล้องหรือเลือกรูป" class="w-11 h-11 rounded-full bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 border border-zinc-800 flex items-center justify-center shrink-0 transition">
+          <svg class="w-5 h-5 text-zinc-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+        </button>
+
+        <div class="flex-1 flex items-center bg-zinc-900 border border-zinc-700 rounded-full px-4 py-2 focus-within:border-zinc-400 transition">
+          <input id="chat-input" type="text" placeholder="พิมพ์ถามหรือสั่งงานได้เลย..." class="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none" />
+          <button id="btn-mic" type="button" aria-label="พูดด้วยเสียง" class="ml-1.5 p-1 text-zinc-500 hover:text-zinc-300 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+            </svg>
+          </button>
+        </div>
+
+        <button id="btn-send" type="button" aria-label="ส่งข้อความ" class="w-11 h-11 rounded-full bg-zinc-100 hover:bg-white active:bg-zinc-200 text-black flex items-center justify-center shrink-0 transition disabled:opacity-40">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Slide-over Menu Drawer -->
+    <div id="drawer-backdrop" class="hidden drawer-closed fixed inset-0 z-40 bg-black/40 backdrop-blur-xs"></div>
+    <aside id="drawer" class="hidden drawer-closed fixed top-0 left-0 bottom-0 z-50 w-80 max-w-[88vw] bg-zinc-950 border-r border-zinc-800 shadow-2xl flex flex-col">
+      <div class="px-5 pb-4 safe-top border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <div class="font-bold text-base text-zinc-100">เมนูจัดการแอป</div>
+          <div class="text-xs text-zinc-400">เวอร์ชัน 2.1 • เก็บข้อมูลในเครื่อง</div>
+        </div>
+        <button id="btn-close-drawer" type="button" class="p-1.5 rounded-full hover:bg-zinc-800">
+          <svg class="w-5 h-5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-3 safe-bottom space-y-2 flex-1 overflow-y-auto">
+        <div class="bg-zinc-800 border border-zinc-700 rounded-2xl divide-y divide-zinc-700 overflow-hidden">
+          <button id="menu-open-settings" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
+            <div class="menu-icon-box w-10 h-10 rounded-xl bg-zinc-800 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-sm text-zinc-100 truncate">การเชื่อมต่อ AI และคีย์ส่วนตัว</div>
+              <div id="status-key-text" class="text-xs text-zinc-400 truncate">โหมดทดลอง (กดเพื่อใส่คีย์ Gemini หรือ Groq)</div>
+            </div>
+            <span id="badge-key" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-800/70 shrink-0">!</span>
+          </button>
+
+          <button id="menu-open-memory" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
+            <div class="menu-icon-box w-10 h-10 rounded-xl bg-amber-950/60 text-amber-400 border border-amber-800/70 flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-sm text-zinc-100 truncate">สมุดจำในเครื่อง (กัน AI ลืม)</div>
+              <div id="status-memory-text" class="text-xs text-zinc-400 truncate">บันทึกข้อมูลโปรเจกต์ไว้ให้ AI อ่านก่อนตอบ</div>
+            </div>
+            <span id="badge-memory" class="hidden min-w-[22px] h-[22px] px-1.5 rounded-full bg-amber-950 text-amber-300 border border-amber-800/70 text-[11px] font-bold flex items-center justify-center shrink-0">0</span>
+          </button>
+
+          <button id="menu-open-ideas" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
+            <div class="menu-icon-box w-10 h-10 rounded-xl bg-indigo-950/70 text-indigo-300 border border-indigo-800/70 flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-sm text-zinc-100 truncate">ไอเดียที่บันทึกไว้</div>
+              <div id="status-ideas-text" class="text-xs text-zinc-400 truncate">ยังไม่มีไอเดียที่เซฟไว้</div>
+            </div>
+            <span id="badge-ideas" class="hidden min-w-[22px] h-[22px] px-1.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">0</span>
+          </button>
+
+          <button id="menu-open-camera" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
+            <div class="menu-icon-box w-10 h-10 rounded-xl bg-blue-950/60 text-blue-400 border border-blue-800/70 flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-sm text-zinc-100 truncate">กล้อง IP Webcam (พอร์ต 8080)</div>
+              <div id="status-camera-text" class="text-xs text-zinc-400 truncate">แตะเพื่อดูภาพสดหรือจับภาพบอร์ดให้ AI ช่วยดู</div>
+            </div>
+          </button>
+
+          <button id="menu-open-music" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
+            <div class="menu-icon-box w-10 h-10 rounded-xl bg-rose-950/60 text-rose-400 border border-rose-800/70 flex items-center justify-center shrink-0 shadow-xs relative">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+              </svg>
+              <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-zinc-900 animate-pulse"></span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-sm text-zinc-100 truncate">ฟังเพลง (เครื่องเล่น YouTube)</div>
+              <div id="status-music-text" class="text-xs text-zinc-400 truncate">3 ช่า คาราบาว สุดมัน V.2</div>
+            </div>
+            <span id="badge-music" class="hidden min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">0</span>
+          </button>
+
+          <button id="menu-open-update" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
+            <div class="menu-icon-box w-10 h-10 rounded-xl bg-emerald-950/60 text-emerald-400 border border-emerald-800/70 flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-sm text-zinc-100 truncate">อัปเดตแอปจาก GitHub</div>
+              <div id="status-version-text" class="text-xs text-zinc-400 truncate">เวอร์ชัน 2.1 (ปรับเมนูและระบบสำรองข้อมูล)</div>
+            </div>
+          </button>
+        </div>
+        <div class="border-t border-zinc-800 my-2"></div>
+        <button id="menu-export-backup" type="button" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-zinc-900 text-sm font-medium text-zinc-200">
+          ส่งออกข้อมูลสำรอง (ไฟล์ JSON)
+        </button>
+        <button id="menu-download-html" type="button" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-zinc-900 text-sm font-medium text-zinc-200">
+          ดาวน์โหลดไฟล์แอปนี้ขึ้น GitHub
+        </button>
+        <button id="menu-clear-chat" type="button" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-red-950/60 text-sm font-medium text-red-400">
+          ล้างประวัติแชตในหน้าจอ
+        </button>
+      </div>
+    </aside>
+
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-panel-anim modal-safe-bottom space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-zinc-100">ตั้งค่า AI และคีย์ส่วนตัว</h2>
+          <button type="button" data-close-modal="modal-settings" class="p-1.5 rounded-full hover:bg-zinc-800 text-zinc-400">✕</button>
+        </div>
+
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          คีย์ของคุณจะถูกเก็บไว้ในเครื่องมือถือนี้เท่านั้น ไม่ถูกส่งขึ้น GitHub เวลาอัปเดตแอปคีย์จะยังอยู่ครบครับ
+        </p>
+
+        <div class="space-y-3">
+          <div>
+            <label for="select-provider" class="block text-xs font-semibold text-zinc-300 mb-1">เลือกค่าย AI</label>
+            <select id="select-provider" class="w-full border border-zinc-700 rounded-xl px-3 py-2.5 text-sm bg-zinc-950 text-zinc-100 focus:outline-none focus:border-zinc-400">
+              <option value="gemini">Google Gemini (แนะนำ • ดูภาพบอร์ดได้ • ฟรีโควตา)</option>
+              <option value="groq">Groq (ตอบไวมาก • ข้อความอย่างเดียว)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="input-api-key" class="block text-xs font-semibold text-zinc-300 mb-1">คีย์ API ของคุณ</label>
+            <div class="flex gap-2">
+              <input id="input-api-key" type="password" placeholder="วางคีย์ที่นี่ (Gemini ขึ้นต้นด้วย AIza)" class="flex-1 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm bg-zinc-950 text-zinc-100 focus:outline-none focus:border-zinc-400" />
+              <button id="btn-toggle-key" type="button" class="px-3 py-2 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-medium hover:bg-zinc-700">ดู</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button id="btn-clear-key" type="button" class="px-4 py-2.5 rounded-xl border border-zinc-700 text-sm font-medium text-zinc-200 hover:bg-zinc-800">ลบคีย์</button>
+          <button id="btn-save-settings" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-zinc-100 text-black text-sm font-semibold hover:bg-white">บันทึกการตั้งค่า</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Local Memory Modal -->
+    <div id="modal-memory" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-panel-anim modal-safe-bottom space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-zinc-100">สมุดจำในเครื่อง (กัน AI ลืม)</h2>
+          <button type="button" data-close-modal="modal-memory" class="p-1.5 rounded-full hover:bg-zinc-800 text-zinc-400">✕</button>
+        </div>
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          AI จะอ่านข้อความในสมุดจำนี้ก่อนตอบทุกครั้ง คุณสามารถจดกฎการทำงาน งานช่าง หรือข้อมูลสำคัญไว้ตรงนี้ได้เลย
+        </p>
+        <textarea id="input-memory" rows="7" class="w-full border border-zinc-700 rounded-2xl p-3 text-sm bg-zinc-950 text-zinc-100 leading-relaxed focus:outline-none focus:border-zinc-400"></textarea>
+        <div class="flex gap-2">
+          <button type="button" data-close-modal="modal-memory" class="px-4 py-2.5 rounded-xl border border-zinc-700 text-sm font-medium text-zinc-200 hover:bg-zinc-800">ปิด</button>
+          <button id="btn-save-memory" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-zinc-100 text-black text-sm font-semibold hover:bg-white">บันทึกสมุดจำ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GitHub Update Modal -->
+    <div id="modal-update" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-panel-anim modal-safe-bottom space-y-4 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-zinc-100">อัปเดตแอปจาก GitHub</h2>
+          <button type="button" data-close-modal="modal-update" class="p-1.5 rounded-full hover:bg-zinc-800 text-zinc-400">✕</button>
+        </div>
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          เมื่อคุณเอาไฟล์แอปนี้ไปวางบน GitHub Pages แล้ว สามารถวางลิงก์ไว้ตรงนี้เพื่อกดเช็กเวอร์ชันใหม่ได้ทันทีโดยคีย์และประวัติแชตไม่หาย
+        </p>
+        <div>
+          <label for="input-github-url" class="block text-xs font-semibold text-zinc-300 mb-1">ลิงก์ GitHub Pages ของคุณ</label>
+          <input id="input-github-url" type="url" placeholder="https://kaoltx-beep.github.io/jarvis-app/" class="w-full border border-zinc-700 rounded-xl px-3 py-2.5 text-sm bg-zinc-950 text-zinc-100 focus:outline-none focus:border-zinc-400" />
+        </div>
+        <div id="update-result" class="hidden text-xs p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-300"></div>
+        <div class="flex gap-2">
+          <button id="btn-save-github-url" type="button" class="px-4 py-2.5 rounded-xl border border-zinc-700 text-sm font-medium text-zinc-200 hover:bg-zinc-800">บันทึกลิงก์</button>
+          <button id="btn-check-update" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-zinc-100 text-black text-sm font-semibold hover:bg-white">ตรวจสอบและอัปเดต</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Ideas Modal -->
+    <div id="modal-ideas" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-panel-anim modal-safe-bottom space-y-4 shadow-xl max-h-[88vh] flex flex-col">
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <div>
+            <h2 class="text-base font-bold text-zinc-100">ไอเดียที่บันทึกไว้</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">กดเซฟจากคำตอบของ AI แล้วมาเปิดดูหรือเอาไปใช้ต่อตรงนี้ได้</p>
+          </div>
+          <button type="button" data-close-modal="modal-ideas" class="p-1.5 rounded-full hover:bg-zinc-800 text-zinc-400 shrink-0">✕</button>
+        </div>
+
+        <div id="saved-ideas-list" class="flex-1 overflow-y-auto space-y-3 pr-0.5"></div>
+
+        <div class="flex gap-2 pt-1 shrink-0">
+          <button type="button" data-close-modal="modal-ideas" class="w-full px-4 py-2.5 rounded-xl border border-zinc-700 text-sm font-medium text-zinc-200 hover:bg-zinc-800">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Music Player Modal -->
+    <div id="modal-music" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-zinc-950 border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-4 modal-panel-anim modal-safe-bottom space-y-3 shadow-2xl max-h-[92vh] flex flex-col">
+        <!-- Header -->
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-end gap-0.5 h-5 shrink-0" aria-hidden="true">
+              <span class="eq-bar w-1 h-4 bg-rose-500 rounded-full"></span>
+              <span class="eq-bar w-1 h-5 bg-amber-500 rounded-full"></span>
+              <span class="eq-bar w-1 h-3 bg-emerald-500 rounded-full"></span>
+              <span class="eq-bar w-1 h-5 bg-sky-400 rounded-full"></span>
+            </div>
+            <h2 class="text-base font-bold text-zinc-100 truncate">เพลงและวิดีโอ</h2>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-toggle-add-music" type="button" class="px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-100 transition active:scale-95">+ เพิ่มเพลง</button>
+            <button id="btn-close-music-top" type="button" class="p-1.5 rounded-full hover:bg-zinc-800 text-zinc-400">✕</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Add Song Box -->
+        <div id="music-add-box" class="hidden shrink-0 bg-zinc-900 border border-zinc-800 rounded-2xl p-3 space-y-2">
+          <input id="input-music-title" type="text" placeholder="ชื่อเพลง (เว้นว่างได้)" class="w-full bg-zinc-950 border border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-zinc-400" />
+          <input id="input-music-channel" type="text" placeholder="ชื่อช่อง YouTube (เว้นว่างได้)" class="w-full bg-zinc-950 border border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-zinc-400" />
+          <div class="flex gap-2">
+            <input id="input-music-url" type="url" placeholder="วางลิงก์ YouTube ที่นี่" class="flex-1 bg-zinc-950 border border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-zinc-400" />
+            <button id="btn-load-music" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shrink-0 active:scale-95">เพิ่มเลย</button>
+          </div>
+        </div>
+
+        <!-- Active YouTube Player (shown when a song is picked) -->
+        <div id="music-player-section" class="hidden shrink-0 space-y-2">
+          <div class="w-full aspect-video bg-black rounded-2xl overflow-hidden border border-zinc-800">
+            <iframe
+              id="music-iframe"
+              class="w-full h-full"
+              src=""
+              title="YouTube music player"
+              frameborder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="flex items-start justify-between gap-2 px-0.5">
+            <div class="min-w-0 flex-1">
+              <div id="music-now-title" class="text-sm font-semibold text-zinc-100 leading-snug line-clamp-2"></div>
+              <div id="music-now-channel" class="text-[11px] text-zinc-400 mt-0.5"></div>
+            </div>
+            <button id="btn-hide-player" type="button" class="text-[11px] px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 shrink-0">ย่อตัวเล่น</button>
+          </div>
+        </div>
+
+        <!-- YouTube-style Playlist Feed -->
+        <div class="flex items-center justify-between text-[11px] text-zinc-400 px-0.5 shrink-0">
+          <span>รายการเพลงในเครื่อง</span>
+          <span id="music-count-badge">1 เพลง</span>
+        </div>
+        <div id="music-playlist-feed" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5"></div>
+
+        <!-- Bottom Action Row -->
+        <div class="flex gap-2 pt-1 shrink-0">
+          <a id="link-open-youtube" href="https://www.youtube.com/watch?v=7XqRZshoGaE" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 active:scale-[0.98]">เปิดใน YouTube</a>
+          <button id="btn-close-music" type="button" class="px-4 py-2.5 rounded-xl border border-zinc-700 text-sm font-medium text-zinc-200 hover:bg-zinc-800">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Clear Chat Modal -->
+    <div id="modal-confirm-clear" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+      <div class="bg-zinc-900 border border-zinc-800 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-xl">
+        <h3 class="text-base font-bold text-zinc-100">ล้างประวัติแชตในหน้าจอ?</h3>
+        <p class="text-xs text-zinc-400">ข้อความแชตบนหน้าจอจะถูกล้าง แต่สมุดจำในเครื่องและคีย์ API ของคุณจะยังอยู่ครบครับ</p>
+        <div class="flex gap-2">
+          <button type="button" data-close-modal="modal-confirm-clear" class="flex-1 px-4 py-2.5 rounded-xl border border-zinc-700 text-sm font-medium text-zinc-200">ยกเลิก</button>
+          <button id="btn-confirm-clear-chat" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold">ล้างแชต</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-zinc-800 border border-zinc-700 text-zinc-100 text-xs font-medium px-4 py-2.5 rounded-full shadow-lg"></div>
+
+  </div>
+
+  <script>
+    const APP_VERSION = '2.1';
+    const STORAGE_KEYS = {
+      PROVIDER: 'jarvis_provider_v1',
+      API_KEY: 'jarvis_api_key_v1',
+      MEMORY: 'jarvis_memory_v1',
+      CHAT: 'jarvis_chat_v1',
+      GITHUB_URL: 'jarvis_github_url_v1',
+      MODE: 'jarvis_mode_v1',
+      CAM_URL: 'jarvis_cam_url_v1',
+      MUSIC_URL: 'jarvis_music_url_v1',
+      IDEAS: 'jarvis_saved_ideas_v1',
+      PLAYLIST: 'jarvis_playlist_v1'
+    };
+
+    const DEFAULT_MEMORY = [
+      'ข้อมูลหลักของผู้ใช้: ช่างไฟเบอร์ออปติก ทำงานซ่อมและอิเล็กทรอนิกส์ DIY',
+      'กติกาการตอบ: ตอบเป็นภาษาไทยแบบบ้านๆ เข้าใจง่าย สั้น กระชับ ไม่อธิบายศัพท์เทคนิคยากๆ และไม่ใช้สัญลักษณ์พิเศษเยอะ',
+      'งานช่างที่ทำอยู่ตอนนี้:',
+      '1. สวิตช์สลับคีย์บอร์ดกับเมาส์ 2 เครื่อง (มีสายและฮับแล้ว ขาดสวิตช์โยก 12 ขา)',
+      '2. แปลงตัวรับบลูทูธจากโน้ตบุ๊กเก่ามาใช้กับคอมตั้งโต๊ะ (ทำต่อจากงานแรก)'
+    ].join('\n');
+
+    const MODE_META = {
+      general: {
+        title: 'Jarvis ส่วนตัว',
+        instruction: 'คุณคือ Jarvis ผู้ช่วยส่วนตัว ตอบเป็นภาษาไทยแบบบ้านๆ เข้าใจง่าย สั้น กระชับ ไม่ใช้สัญลักษณ์ Markdown'
+      },
+      repair: {
+        title: 'ผู้ช่วยช่างซ่อม',
+        instruction: 'คุณคือผู้ช่วยช่างซ่อมวงจรและอิเล็กทรอนิกส์ อธิบายวิธีไล่วัดไฟและเช็กอะไหล่ทีละขั้นด้วยภาษาไทยง่ายๆ เปรียบเทียบให้เห็นภาพชัดเจน'
+      },
+      note: {
+        title: 'โหมดจดงานด่วน',
+        instruction: 'ตอบสรุปสั้นที่สุดเป็นข้อๆ สำหรับจดบันทึกงานหรือรายการอะไหล่'
+      }
+    };
+
+    function safeGet(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSet(key, val) {
+      try {
+        localStorage.setItem(key, val);
+      } catch (e) {
+        showToast('บันทึกข้อมูลลงเครื่องไม่สำเร็จ');
+      }
+    }
+
+    let state = {
+      provider: safeGet(STORAGE_KEYS.PROVIDER, 'gemini'),
+      apiKey: safeGet(STORAGE_KEYS.API_KEY, ''),
+      memory: safeGet(STORAGE_KEYS.MEMORY, DEFAULT_MEMORY),
+      githubUrl: safeGet(STORAGE_KEYS.GITHUB_URL, 'https://kaoltx-beep.github.io/jarvis-app/'),
+      mode: safeGet(STORAGE_KEYS.MODE, 'general'),
+      camUrl: safeGet(STORAGE_KEYS.CAM_URL, 'http://127.0.0.1:8080'),
+      musicUrl: safeGet(STORAGE_KEYS.MUSIC_URL, 'https://www.youtube.com/watch?v=7XqRZshoGaE'),
+      pendingImageBase64: null,
+      pendingImageMime: 'image/jpeg',
+      savedIdeas: [],
+      messages: [],
+      isLoading: false,
+      loadingStatus: 'กำลังเตรียมคำตอบ',
+      loadingSub: 'อ่านสมุดจำในเครื่อง',
+      loadingStartedAt: 0
+    };
+
+    try {
+      const rawIdeas = safeGet(STORAGE_KEYS.IDEAS, '[]');
+      const parsedIdeas = JSON.parse(rawIdeas);
+      if (Array.isArray(parsedIdeas)) state.savedIdeas = parsedIdeas;
+    } catch (e) {
+      state.savedIdeas = [];
+    }
+
+    try {
+      const savedChat = safeGet(STORAGE_KEYS.CHAT, '[]');
+      const parsed = JSON.parse(savedChat);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        state.messages = parsed;
+      } else {
+        state.messages = [
+          {
+            id: 'welcome-1',
+            role: 'ai',
+            text: 'สวัสดีครับ หน้าแอป Jarvis ส่วนตัวพร้อมช่องต่อกล้อง IP Webcam เรียบร้อยแล้ว แตะเมนูมุมซ้ายบนเพื่อเข้าตั้งค่าคีย์ สมุดจำ กล้อง หรืออัปเดตได้เลยครับ'
+          }
+        ];
+      }
+    } catch (e) {
+      state.messages = [
+        {
+          id: 'welcome-1',
+          role: 'ai',
+          text: 'สวัสดีครับ พร้อมใช้งานแล้ว ลองพิมพ์คุยหรือกดปุ่มลัดด้านล่างได้เลยครับ'
+        }
+      ];
+    }
+
+    const chatMessagesEl = document.getElementById('chat-messages');
+    const chatScrollEl = document.getElementById('chat-scroll');
+    const chatInputEl = document.getElementById('chat-input');
+    const btnSendEl = document.getElementById('btn-send');
+    const headerTitleEl = document.getElementById('header-title');
+    const keyDotEl = document.getElementById('key-dot');
+    const statusKeyTextEl = document.getElementById('status-key-text');
+    const statusMemoryTextEl = document.getElementById('status-memory-text');
+    const toastEl = document.getElementById('toast');
+    const pendingImageBarEl = document.getElementById('pending-image-bar');
+    const pendingImageThumbEl = document.getElementById('pending-image-thumb');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 2600);
+    }
+
+    function updateMenuBadges() {
+      const hasKey = Boolean(state.apiKey && state.apiKey.trim().length > 5);
+      const memCount = state.memory.split('\n').filter(l => l.trim()).length;
+      const ideasCount = Array.isArray(state.savedIdeas) ? state.savedIdeas.length : 0;
+      const musicCount = (typeof musicPlaylist !== 'undefined' && Array.isArray(musicPlaylist)) ? musicPlaylist.length : 0;
+
+      const keyBadge = document.getElementById('badge-key');
+      if (keyBadge) {
+        if (hasKey) {
+          keyBadge.textContent = '✓';
+          keyBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800/70 shrink-0';
+        } else {
+          keyBadge.textContent = '1';
+          keyBadge.className = 'min-w-[22px] h-[22px] px-1.5 rounded-full bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0';
+        }
+      }
+
+      const memBadge = document.getElementById('badge-memory');
+      if (memBadge) {
+        memBadge.textContent = String(memCount);
+        memBadge.classList.toggle('hidden', memCount === 0);
+      }
+
+      const ideasBadge = document.getElementById('badge-ideas');
+      if (ideasBadge) {
+        ideasBadge.textContent = String(ideasCount);
+        ideasBadge.classList.toggle('hidden', ideasCount === 0);
+      }
+
+      const musicBadge = document.getElementById('badge-music');
+      if (musicBadge) {
+        musicBadge.textContent = String(musicCount);
+        musicBadge.classList.toggle('hidden', musicCount === 0);
+      }
+
+      // แสดงเฉพาะงานตั้งค่าที่ยังค้างอยู่ ไม่เอาจำนวนไอเดียมาปน
+      const totalBadge = document.getElementById('menu-total-badge');
+      const totalPending = hasKey ? 0 : 1;
+      if (totalBadge) {
+        totalBadge.textContent = totalPending > 99 ? '99+' : String(totalPending);
+        totalBadge.classList.toggle('hidden', totalPending === 0);
+      }
+    }
+
+    function updateStatusUI() {
+      const meta = MODE_META[state.mode] || MODE_META.general;
+      headerTitleEl.textContent = meta.title;
+
+      if (state.apiKey && state.apiKey.trim().length > 5) {
+        keyDotEl.classList.remove('bg-amber-400');
+        keyDotEl.classList.add('bg-emerald-500');
+        const label = state.provider === 'groq' ? 'Groq' : 'Gemini';
+        statusKeyTextEl.textContent = 'เชื่อมต่อ ' + label + ' ด้วยคีย์ส่วนตัวแล้ว';
+      } else {
+        keyDotEl.classList.remove('bg-emerald-500');
+        keyDotEl.classList.add('bg-amber-400');
+        statusKeyTextEl.textContent = 'โหมดทดลอง (กดเพื่อใส่คีย์ Gemini หรือ Groq)';
+      }
+
+      const lineCount = state.memory.split('\n').filter(l => l.trim()).length;
+      statusMemoryTextEl.textContent = 'บันทึกไว้ ' + lineCount + ' บรรทัด (AI อ่านก่อนตอบทุกครั้ง)';
+      const statusIdeasTextEl = document.getElementById('status-ideas-text');
+      if (statusIdeasTextEl) {
+        statusIdeasTextEl.textContent = state.savedIdeas.length > 0
+          ? 'เซฟไว้ ' + state.savedIdeas.length + ' ไอเดีย'
+          : 'ยังไม่มีไอเดียที่เซฟไว้';
+      }
+      updateMenuBadges();
+    }
+
+    function setPendingImage(base64Data, mimeType) {
+      state.pendingImageBase64 = base64Data;
+      state.pendingImageMime = mimeType || 'image/jpeg';
+      if (base64Data) {
+        pendingImageThumbEl.src = 'data:' + state.pendingImageMime + ';base64,' + base64Data;
+        pendingImageBarEl.classList.remove('hidden');
+      } else {
+        pendingImageThumbEl.src = '';
+        pendingImageBarEl.classList.add('hidden');
+      }
+    }
+
+    let cachedFemaleThaiVoice = null;
+
+    function pickCuteFemaleThaiVoice() {
+      try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        const thaiVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('th'));
+        if (!thaiVoices.length) return null;
+        const preferredNames = ['premwadee', 'kanya', 'narisa', 'female', 'woman', 'girl', 'htm', 'mol', 'th-th-x-thb', 'google ภาษาไทย'];
+        for (const kw of preferredNames) {
+          const found = thaiVoices.find(v => (v.name || '').toLowerCase().includes(kw) || (v.voiceURI || '').toLowerCase().includes(kw));
+          if (found) return found;
+        }
+        return thaiVoices[0];
+      } catch (e) {
+        return null;
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      cachedFemaleThaiVoice = pickCuteFemaleThaiVoice();
+      window.speechSynthesis.onvoiceschanged = () => {
+        cachedFemaleThaiVoice = pickCuteFemaleThaiVoice();
+      };
+    }
+
+    function speakText(text) {
+      try {
+        if (!('speechSynthesis' in window)) {
+          showToast('มือถือรุ่นนี้ยังไม่รองรับการอ่านออกเสียง');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const cleanText = String(text || '').replace(/[*_`#>-]/g, ' ').trim();
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        utter.lang = 'th-TH';
+        const voice = cachedFemaleThaiVoice || pickCuteFemaleThaiVoice();
+        if (voice) utter.voice = voice;
+        utter.pitch = 1.28;
+        utter.rate = 1.05;
+        window.speechSynthesis.speak(utter);
+        showToast('กำลังอ่านออกเสียงผู้หญิง');
+      } catch (e) {
+        showToast('ไม่สามารถอ่านออกเสียงได้');
+      }
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('คัดลอกข้อความแล้ว')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('คัดลอกข้อความแล้ว');
+      } catch (e) {
+        showToast('คัดลอกไม่สำเร็จ');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function renderMessages() {
+      chatMessagesEl.innerHTML = '';
+      state.messages.forEach(msg => {
+        const wrapper = document.createElement('div');
+        if (msg.role === 'user') {
+          wrapper.className = 'flex flex-col items-end gap-1.5';
+          if (msg.hasImage) {
+            const badge = document.createElement('div');
+            badge.className = 'text-[11px] bg-blue-950 text-blue-300 border border-blue-800 px-2.5 py-1 rounded-full';
+            badge.textContent = 'แนบภาพให้ AI ดูแล้ว';
+            wrapper.appendChild(badge);
+          }
+          const bubble = document.createElement('div');
+          bubble.className = 'max-w-[85%] bg-zinc-800 text-zinc-100 rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap';
+          bubble.textContent = msg.text;
+          wrapper.appendChild(bubble);
+        } else {
+          wrapper.className = 'space-y-2';
+          const textDiv = document.createElement('div');
+          textDiv.className = 'text-[15px] text-zinc-100 leading-relaxed whitespace-pre-wrap';
+          textDiv.textContent = msg.text;
+          wrapper.appendChild(textDiv);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-3 pt-1';
+
+          const btnSpeak = document.createElement('button');
+          btnSpeak.type = 'button';
+          btnSpeak.className = 'text-zinc-500 hover:text-zinc-200 p-1 rounded transition flex items-center gap-1 text-xs';
+          btnSpeak.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg><span>ฟัง</span>';
+          btnSpeak.addEventListener('click', () => speakText(msg.text));
+
+          const btnCopy = document.createElement('button');
+          btnCopy.type = 'button';
+          btnCopy.className = 'text-zinc-500 hover:text-zinc-200 p-1 rounded transition flex items-center gap-1 text-xs';
+          btnCopy.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg><span>คัดลอก</span>';
+          btnCopy.addEventListener('click', () => copyText(msg.text));
+
+          const isIdeaSaved = state.savedIdeas.some(item => item.sourceMsgId === msg.id || item.text === msg.text);
+          const btnSaveIdea = document.createElement('button');
+          btnSaveIdea.type = 'button';
+          btnSaveIdea.className = isIdeaSaved
+            ? 'px-2.5 py-1 rounded-full bg-emerald-950/70 border border-emerald-700/70 text-emerald-300 transition flex items-center gap-1 text-xs font-medium active:scale-95'
+            : 'px-2.5 py-1 rounded-full bg-indigo-950/70 hover:bg-indigo-900/70 border border-indigo-700/70 text-indigo-200 transition flex items-center gap-1 text-xs font-medium active:scale-95';
+          btnSaveIdea.innerHTML = isIdeaSaved
+            ? '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg><span>บันทึกแล้ว</span>'
+            : '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg><span>บันทึกไอเดีย</span>';
+          btnSaveIdea.addEventListener('click', () => {
+            const existingIdx = state.savedIdeas.findIndex(item => item.sourceMsgId === msg.id || item.text === msg.text);
+            if (existingIdx !== -1) {
+              state.savedIdeas.splice(existingIdx, 1);
+              saveIdeas();
+              updateStatusUI();
+              renderMessages();
+              showToast('เอาออกจากไอเดียที่บันทึกแล้ว');
+            } else {
+              state.savedIdeas.unshift({
+                id: 'idea-' + Date.now(),
+                sourceMsgId: msg.id,
+                text: msg.text,
+                createdAt: new Date().toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })
+              });
+              saveIdeas();
+              updateStatusUI();
+              renderMessages();
+              showToast('บันทึกไอเดียไว้ในเมนูซ้ายบนแล้ว');
+            }
+          });
+
+          const btnSaveNote = document.createElement('button');
+          btnSaveNote.type = 'button';
+          btnSaveNote.className = 'text-zinc-500 hover:text-zinc-200 p-1 rounded transition flex items-center gap-1 text-xs';
+          btnSaveNote.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><span>เข้าสมุดจำ</span>';
+          btnSaveNote.addEventListener('click', () => {
+            const snippet = msg.text.slice(0, 140).replace(/\n/g, ' ');
+            state.memory = state.memory.trim() + '\n- ' + snippet;
+            safeSet(STORAGE_KEYS.MEMORY, state.memory);
+            updateStatusUI();
+            showToast('บันทึกเข้าสมุดจำในเครื่องแล้ว');
+          });
+
+          actions.className = 'flex items-center flex-wrap gap-2 pt-1';
+          actions.appendChild(btnSaveIdea);
+          actions.appendChild(btnSpeak);
+          actions.appendChild(btnCopy);
+          actions.appendChild(btnSaveNote);
+          wrapper.appendChild(actions);
+
+          const caption = document.createElement('div');
+          caption.className = 'text-[11px] text-zinc-500';
+          caption.textContent = (state.apiKey ? (state.provider === 'groq' ? 'ตอบผ่าน Groq' : 'ตอบผ่าน Gemini') : 'โหมดทดลอง') + ' • อ่านจากสมุดจำในเครื่องแล้ว';
+          wrapper.appendChild(caption);
+        }
+        chatMessagesEl.appendChild(wrapper);
+      });
+
+      if (state.isLoading) {
+        const loadingDiv = document.createElement('div');
+        loadingDiv.id = 'ai-thinking-card';
+        loadingDiv.className = 'bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-2.5 max-w-[92%] shadow-lg';
+        const elapsedSec = state.loadingStartedAt ? ((Date.now() - state.loadingStartedAt) / 1000).toFixed(1) : '0.0';
+        loadingDiv.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="oc-ring-wrap" aria-hidden="true">
+              <div class="oc-ring"></div>
+              <div class="oc-core"></div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-sm font-semibold truncate">
+                  <span id="ai-thinking-title" class="oc-shimmer-text">${state.loadingStatus}</span><span class="oc-cursor"></span>
+                </div>
+                <span id="ai-thinking-timer" class="text-[11px] font-mono text-zinc-500 shrink-0">${elapsedSec} วิ</span>
+              </div>
+              <div id="ai-thinking-sub" class="text-xs text-zinc-400 truncate mt-0.5">${state.loadingSub}</div>
+            </div>
+          </div>
+          <div class="oc-sweep-track">
+            <div class="oc-sweep-bar"></div>
+          </div>
+        `;
+        chatMessagesEl.appendChild(loadingDiv);
+      }
+
+      chatScrollEl.scrollTop = chatScrollEl.scrollHeight;
+    }
+
+    function saveMessages() {
+      const trimmed = state.messages.slice(-40);
+      safeSet(STORAGE_KEYS.CHAT, JSON.stringify(trimmed));
+    }
+
+    function setThinkingStage(title, sub) {
+      state.loadingStatus = title;
+      state.loadingSub = sub;
+      const titleEl = document.getElementById('ai-thinking-title');
+      const subEl = document.getElementById('ai-thinking-sub');
+      if (titleEl) titleEl.textContent = title;
+      if (subEl) subEl.textContent = sub;
+    }
+
+    async function callAI(userText, imgBase64, imgMime) {
+      setThinkingStage('กำลังอ่านสมุดจำในเครื่อง', 'เตรียมข้อมูลเดิมก่อนตอบ');
+      const modeInfo = MODE_META[state.mode] || MODE_META.general;
+      const systemPrompt = modeInfo.instruction + '\n\nข้อมูลจากสมุดจำในเครื่องของผู้ใช้:\n' + state.memory;
+
+      if (!state.apiKey || state.apiKey.trim().length < 6) {
+        setThinkingStage('กำลังเตรียมคำตอบทดลอง', 'ยังไม่ได้ใส่คีย์ AI');
+        await new Promise(r => setTimeout(r, 450));
+        if (imgBase64) {
+          return 'ได้รับภาพแล้วครับ (ตอนนี้อยู่ในโหมดทดลอง) หากต้องการให้ AI วิเคราะห์ภาพบอร์ดหรืออะไหล่จริง กรุณาใส่คีย์ Google Gemini ในหน้าตั้งค่ามุมขวาบนครับ';
+        }
+        if (userText.includes('สมุดจำ') || userText.includes('สรุปงาน')) {
+          return 'ในสมุดจำเครื่องตอนนี้มีข้อมูลที่บันทึกไว้ดังนี้ครับ:\n\n' + state.memory + '\n\n(ตอนนี้ยังอยู่ในโหมดทดลอง หากใส่คีย์ Gemini หรือ Groq ที่รูปเฟืองมุมขวาบน ผมจะตอบคำถามจริงได้ทุกเรื่องเลยครับ)';
+        }
+        if (userText.includes('เปิดไม่ติด')) {
+          return 'แนวทางเช็กบอร์ดเปิดไม่ติดแบบง่ายๆ (โหมดทดลอง):\n1. วัดไฟเข้าที่แจ็คหรือหัวเสียบว่ามีไฟมาถึงบอร์ดไหม\n2. ตั้งมัลติมิเตอร์โหมดวัดเสียงช็อต แตะกราวด์กับจุดไฟเลี้ยงหลักว่ามีเสียงร้องยาวไหม\n3. ดูด้วยตาเปล่าว่ามีตัวเก็บประจุบวมหรือไอซีไหม้หรือไม่';
+        }
+        if (userText.includes('สวิตช์')) {
+          return 'แผนต่อสวิตช์สลับคีย์บอร์ด 2 เครื่อง (โหมดทดลอง):\nหัวใจสำคัญคือต้องตัดสายทั้ง 4 เส้น (แดง ดำ ขาว เขียว) พร้อมกันโดยใช้สวิตช์โยก 12 ขา ขากลางต่อเข้าช่องเสียบคีย์บอร์ด ขาซ้ายไปคอม 1 และขาขวาไปคอม 2 ห้ามมัดสายไฟบวกรวมกันเด็ดขาดครับ';
+        }
+        return 'ได้รับข้อความแล้วครับ: "' + userText + '"\n\nตอนนี้แอปทำงานในโหมดทดลองบนเครื่องของคุณ แตะเมนูมุมซ้ายบนเพื่อใส่คีย์ Gemini (ขึ้นต้นด้วย AIza) หรือ Groq แล้วคุยจริงได้เลยครับ';
+      }
+
+      if (state.provider === 'gemini') {
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(state.apiKey.trim());
+        const parts = [{ text: userText }];
+        if (imgBase64) {
+          parts.push({ inlineData: { mimeType: imgMime || 'image/jpeg', data: imgBase64 } });
+        }
+        setThinkingStage(imgBase64 ? 'กำลังส่งภาพและคำถามให้ Gemini' : 'กำลังส่งคำถามให้ Gemini', 'รอระบบ AI ประมวลผล');
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts }]
+          })
+        });
+        const data = await res.json();
+        setThinkingStage('กำลังอ่านคำตอบจาก Gemini', 'ตรวจสอบข้อความที่ AI ส่งกลับมา');
+        if (!res.ok) {
+          throw new Error((data.error && data.error.message) || 'เชื่อมต่อ Gemini ไม่สำเร็จ');
+        }
+        const reply = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+        return reply || 'ไม่ได้รับข้อความตอบกลับจาก Gemini';
+      } else {
+        if (imgBase64) {
+          throw new Error('โหมด Groq รองรับเฉพาะข้อความ หากต้องการส่งภาพให้ AI ดู กรุณาสลับค่ายเป็น Google Gemini ในหน้าตั้งค่าครับ');
+        }
+        const url = 'https://api.groq.com/openai/v1/chat/completions';
+        setThinkingStage('กำลังส่งคำถามให้ Groq', 'รอระบบ AI ประมวลผล');
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + state.apiKey.trim()
+          },
+          body: JSON.stringify({
+            model: 'openai/gpt-oss-120b',
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userText }
+            ]
+          })
+        });
+        const data = await res.json();
+        setThinkingStage('กำลังอ่านคำตอบจาก Groq', 'ตรวจสอบข้อความที่ AI ส่งกลับมา');
+        if (!res.ok) {
+          throw new Error((data.error && data.error.message) || 'เชื่อมต่อ Groq ไม่สำเร็จ');
+        }
+        const reply = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        return reply || 'ไม่ได้รับข้อความตอบกลับจาก Groq';
+      }
+    }
+
+    async function handleSend(overrideText) {
+      const text = (typeof overrideText === 'string' ? overrideText : chatInputEl.value).trim();
+      const imgData = state.pendingImageBase64;
+      const imgMime = state.pendingImageMime;
+      if (!text && !imgData) return;
+      if (state.isLoading) return;
+
+      const finalText = text || 'ช่วยดูภาพนี้หน่อยว่าคืออะไรและต้องเช็กตรงไหนบ้าง';
+
+      if (finalText.startsWith('บันทึกโน้ตใหม่:')) {
+        const noteBody = finalText.replace('บันทึกโน้ตใหม่:', '').trim();
+        if (!noteBody) {
+          chatInputEl.value = 'บันทึกโน้ตใหม่: ';
+          chatInputEl.focus();
+          return;
+        }
+        state.memory = state.memory.trim() + '\n- ' + noteBody;
+        safeSet(STORAGE_KEYS.MEMORY, state.memory);
+        updateStatusUI();
+      }
+
+      if (typeof overrideText !== 'string') {
+        chatInputEl.value = '';
+      }
+      setPendingImage(null);
+
+      const providerLabel = state.apiKey && state.apiKey.trim().length >= 6
+        ? (state.provider === 'groq' ? 'Groq' : 'Gemini')
+        : 'โหมดทดลอง';
+      const stages = imgData
+        ? [
+            { title: 'กำลังอ่านสมุดจำในเครื่อง', sub: 'เช็กข้อมูลงานช่างและกติกาการตอบ' },
+            { title: 'กำลังสแกนภาพที่แนบมา', sub: 'เตรียมภาพส่งให้ ' + providerLabel + ' ช่วยดู' },
+            { title: 'กำลังวิเคราะห์และคิดคำตอบ', sub: 'เชื่อมต่อ ' + providerLabel + ' อยู่' },
+            { title: 'กำลังเรียบเรียงคำตอบ', sub: 'สรุปให้สั้นและเข้าใจง่าย' }
+          ]
+        : [
+            { title: 'กำลังอ่านสมุดจำในเครื่อง', sub: 'เช็กข้อมูลงานช่างและกติกาการตอบ' },
+            { title: 'กำลังส่งคำถามให้ AI', sub: 'ติดต่อ ' + providerLabel + ' อยู่' },
+            { title: 'กำลังคิดคำตอบ', sub: 'ประมวลผลคำถามของคุณ' },
+            { title: 'กำลังเรียบเรียงคำตอบ', sub: 'สรุปให้สั้นและเข้าใจง่าย' }
+          ];
+
+      state.messages.push({ id: 'u-' + Date.now(), role: 'user', text: finalText, hasImage: Boolean(imgData) });
+      state.isLoading = true;
+      state.loadingStartedAt = Date.now();
+      state.loadingStatus = stages[0].title;
+      state.loadingSub = stages[0].sub;
+      btnSendEl.disabled = true;
+      renderMessages();
+
+      const timerInterval = setInterval(() => {
+        if (!state.isLoading) return;
+        const timerEl = document.getElementById('ai-thinking-timer');
+        if (timerEl) {
+          timerEl.textContent = ((Date.now() - state.loadingStartedAt) / 1000).toFixed(1) + ' วิ';
+        }
+      }, 150);
+
+      try {
+        const reply = await callAI(finalText, imgData, imgMime);
+        state.messages.push({ id: 'a-' + Date.now(), role: 'ai', text: reply });
+      } catch (err) {
+        state.messages.push({
+          id: 'e-' + Date.now(),
+          role: 'ai',
+          text: 'เกิดข้อผิดพลาดในการเรียก AI: ' + err.message
+        });
+      } finally {
+        clearInterval(timerInterval);
+        state.isLoading = false;
+        state.loadingStartedAt = 0;
+        btnSendEl.disabled = false;
+        saveMessages();
+        renderMessages();
+      }
+    }
+
+    // Camera Panel logic
+    const cameraPanelEl = document.getElementById('camera-panel');
+    const inputCamUrlEl = document.getElementById('input-cam-url');
+    const camStreamBoxEl = document.getElementById('cam-stream-box');
+    const camStreamImgEl = document.getElementById('cam-stream-img');
+    const camErrorMsgEl = document.getElementById('cam-error-msg');
+    const inputFilePhotoEl = document.getElementById('input-file-photo');
+
+    function openCameraPanel() {
+      closeDrawer();
+      inputCamUrlEl.value = state.camUrl;
+      cameraPanelEl.classList.remove('hidden');
+      chatScrollEl.scrollTop = 0;
+    }
+
+    document.getElementById('menu-open-camera').addEventListener('click', openCameraPanel);
+    document.getElementById('btn-plus').addEventListener('click', openCameraPanel);
+    document.getElementById('btn-close-camera-panel').addEventListener('click', () => {
+      cameraPanelEl.classList.add('hidden');
+    });
+
+    document.getElementById('btn-start-cam').addEventListener('click', () => {
+      const base = inputCamUrlEl.value.trim().replace(/\/+$/, '');
+      if (!base) {
+        showToast('กรุณาใส่ที่อยู่ IP Webcam ก่อนครับ');
+        return;
+      }
+      state.camUrl = base;
+      safeSet(STORAGE_KEYS.CAM_URL, base);
+      camStreamBoxEl.classList.remove('hidden');
+      camErrorMsgEl.classList.add('hidden');
+      camStreamImgEl.classList.remove('hidden');
+      camStreamImgEl.src = base + '/video';
+    });
+
+    camStreamImgEl.addEventListener('error', () => {
+      camStreamImgEl.classList.add('hidden');
+      camErrorMsgEl.classList.remove('hidden');
+      camErrorMsgEl.textContent = 'ดึงภาพสดจากกล้องไม่สำเร็จ (ถ้าเปิดผ่านหน้าเว็บ https เบราว์เซอร์จะบล็อกกล้อง http ในเครื่อง แนะนำให้ดาวน์โหลดไฟล์แอปไปเปิดในเครื่อง หรือใช้ปุ่ม "เลือกรูป / ถ่ายเอง" ด้านล่างแทนครับ)';
+    });
+
+    document.getElementById('btn-stop-cam').addEventListener('click', () => {
+      camStreamImgEl.src = '';
+      camStreamBoxEl.classList.add('hidden');
+    });
+
+    document.getElementById('btn-snap-cam').addEventListener('click', async () => {
+      const base = inputCamUrlEl.value.trim().replace(/\/+$/, '');
+      if (!base) {
+        showToast('กรุณาใส่ที่อยู่กล้องก่อนครับ');
+        return;
+      }
+      state.camUrl = base;
+      safeSet(STORAGE_KEYS.CAM_URL, base);
+      showToast('กำลังจับภาพจากกล้อง...');
+      try {
+        const res = await fetch(base + '/shot.jpg', { cache: 'no-store' });
+        if (!res.ok) throw new Error('สถานะ ' + res.status);
+        const blob = await res.blob();
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const dataUrl = reader.result;
+          const b64 = String(dataUrl).split(',')[1];
+          setPendingImage(b64, blob.type || 'image/jpeg');
+          showToast('จับภาพได้แล้ว พิมพ์ถามแล้วกดส่งได้เลย');
+        };
+        reader.readAsDataURL(blob);
+      } catch (e) {
+        showToast('ดึงภาพนิ่งจากกล้องตรงๆ ไม่ได้ ใช้ปุ่ม "เลือกรูป / ถ่ายเอง" แทนได้ครับ');
+      }
+    });
+
+    document.getElementById('btn-pick-photo').addEventListener('click', () => {
+      inputFilePhotoEl.click();
+    });
+
+    inputFilePhotoEl.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const b64 = String(reader.result).split(',')[1];
+        setPendingImage(b64, file.type || 'image/jpeg');
+        showToast('แนบภาพแล้ว พิมพ์คำถามแล้วกดส่งได้เลย');
+      };
+      reader.readAsDataURL(file);
+      inputFilePhotoEl.value = '';
+    });
+
+    document.getElementById('btn-clear-pending-img').addEventListener('click', () => {
+      setPendingImage(null);
+    });
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+    let drawerCloseTimer = null;
+    function openDrawer() {
+      const backdrop = document.getElementById('drawer-backdrop');
+      const drawer = document.getElementById('drawer');
+      if (drawerCloseTimer) clearTimeout(drawerCloseTimer);
+      backdrop.classList.remove('hidden');
+      drawer.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          backdrop.classList.remove('drawer-closed');
+          drawer.classList.remove('drawer-closed');
+          drawer.classList.add('drawer-open');
+        });
+      });
+    }
+    function closeDrawer() {
+      const backdrop = document.getElementById('drawer-backdrop');
+      const drawer = document.getElementById('drawer');
+      backdrop.classList.add('drawer-closed');
+      drawer.classList.add('drawer-closed');
+      drawer.classList.remove('drawer-open');
+      if (drawerCloseTimer) clearTimeout(drawerCloseTimer);
+      drawerCloseTimer = setTimeout(() => {
+        backdrop.classList.add('hidden');
+        drawer.classList.add('hidden');
+      }, 280);
+    }
+
+    btnSendEl.addEventListener('click', () => handleSend());
+    chatInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleSend();
+    });
+
+    document.querySelectorAll('.chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.getAttribute('data-prompt');
+        if (p === 'บันทึกโน้ตใหม่: ') {
+          chatInputEl.value = p;
+          chatInputEl.focus();
+        } else {
+          handleSend(p);
+        }
+      });
+    });
+
+    document.getElementById('btn-menu').addEventListener('click', openDrawer);
+    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+    document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+    document.getElementById('btn-mode-toggle').addEventListener('click', () => {
+      document.getElementById('mode-dropdown').classList.toggle('hidden');
+    });
+
+    document.querySelectorAll('.mode-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        state.mode = opt.getAttribute('data-mode');
+        safeSet(STORAGE_KEYS.MODE, state.mode);
+        updateStatusUI();
+        document.getElementById('mode-dropdown').classList.add('hidden');
+        showToast('เปลี่ยนเป็น ' + MODE_META[state.mode].title);
+      });
+    });
+
+    function openSettingsModal() {
+      closeDrawer();
+      document.getElementById('select-provider').value = state.provider;
+      document.getElementById('input-api-key').value = state.apiKey;
+      openModal('modal-settings');
+    }
+
+    function openMemoryModal() {
+      closeDrawer();
+      document.getElementById('input-memory').value = state.memory;
+      openModal('modal-memory');
+    }
+
+    function openUpdateModal() {
+      closeDrawer();
+      document.getElementById('input-github-url').value = state.githubUrl;
+      document.getElementById('update-result').classList.add('hidden');
+      openModal('modal-update');
+    }
+
+    document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
+    document.getElementById('menu-open-settings').addEventListener('click', openSettingsModal);
+
+    document.getElementById('menu-open-memory').addEventListener('click', openMemoryModal);
+
+    document.getElementById('menu-open-update').addEventListener('click', openUpdateModal);
+
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        closeModal(btn.getAttribute('data-close-modal'));
+      });
+    });
+
+    document.getElementById('btn-toggle-key').addEventListener('click', () => {
+      const inp = document.getElementById('input-api-key');
+      const btn = document.getElementById('btn-toggle-key');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = 'ซ่อน';
+      } else {
+        inp.type = 'password';
+        btn.textContent = 'ดู';
+      }
+    });
+
+    document.getElementById('btn-save-settings').addEventListener('click', () => {
+      state.provider = document.getElementById('select-provider').value;
+      state.apiKey = document.getElementById('input-api-key').value.trim();
+      safeSet(STORAGE_KEYS.PROVIDER, state.provider);
+      safeSet(STORAGE_KEYS.API_KEY, state.apiKey);
+      updateStatusUI();
+      renderMessages();
+      closeModal('modal-settings');
+      showToast('บันทึกการตั้งค่าแล้ว');
+    });
+
+    document.getElementById('btn-clear-key').addEventListener('click', () => {
+      document.getElementById('input-api-key').value = '';
+      state.apiKey = '';
+      safeSet(STORAGE_KEYS.API_KEY, '');
+      updateStatusUI();
+      renderMessages();
+      showToast('ลบคีย์ออกจากเครื่องแล้ว');
+    });
+
+    document.getElementById('btn-save-memory').addEventListener('click', () => {
+      state.memory = document.getElementById('input-memory').value;
+      safeSet(STORAGE_KEYS.MEMORY, state.memory);
+      updateStatusUI();
+      closeModal('modal-memory');
+      showToast('บันทึกสมุดจำเรียบร้อย');
+    });
+
+    document.getElementById('btn-save-github-url').addEventListener('click', () => {
+      state.githubUrl = document.getElementById('input-github-url').value.trim();
+      safeSet(STORAGE_KEYS.GITHUB_URL, state.githubUrl);
+      showToast('บันทึกลิงก์ GitHub แล้ว');
+    });
+
+    document.getElementById('btn-check-update').addEventListener('click', async () => {
+      const url = document.getElementById('input-github-url').value.trim();
+      const resBox = document.getElementById('update-result');
+      resBox.classList.remove('hidden');
+      if (!url) {
+        resBox.textContent = 'กรุณาวางลิงก์ GitHub Pages ของคุณก่อนนะครับ';
+        return;
+      }
+      state.githubUrl = url;
+      safeSet(STORAGE_KEYS.GITHUB_URL, url);
+      resBox.textContent = 'กำลังตรวจสอบไฟล์ล่าสุดจาก GitHub...';
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('สถานะ ' + res.status);
+        resBox.textContent = 'เชื่อมต่อ GitHub สำเร็จ! กำลังดึงหน้าแอปเวอร์ชันล่าสุดมาแสดงให้ครับ';
+        setTimeout(() => {
+          window.location.href = url;
+        }, 900);
+      } catch (e) {
+        resBox.textContent = 'ยังดึงจากลิงก์นี้ไม่ได้ (' + e.message + ') ตรวจสอบว่าเปิด GitHub Pages แล้วและลิงก์ขึ้นต้นด้วย https://';
+      }
+    });
+
+    document.getElementById('menu-export-backup').addEventListener('click', () => {
+      closeDrawer();
+      const backup = {
+        version: APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        memory: state.memory,
+        savedIdeas: state.savedIdeas,
+        playlist: musicPlaylist,
+        messages: state.messages,
+        note: 'ไฟล์สำรองนี้ไม่รวม API Key เพื่อความปลอดภัย'
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'jarvis_backup.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      showToast('ดาวน์โหลดไฟล์สำรองข้อมูลแล้ว');
+    });
+
+    document.getElementById('menu-download-html').addEventListener('click', () => {
+      closeDrawer();
+      const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'index.html';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      showToast('ดาวน์โหลด index.html แล้ว');
+    });
+
+    document.getElementById('menu-clear-chat').addEventListener('click', () => {
+      closeDrawer();
+      openModal('modal-confirm-clear');
+    });
+
+    document.getElementById('btn-confirm-clear-chat').addEventListener('click', () => {
+      state.messages = [
+        {
+          id: 'welcome-' + Date.now(),
+          role: 'ai',
+          text: 'ล้างหน้าจอแชตแล้วครับ สมุดจำในเครื่องและคีย์ API ยังอยู่ครบเหมือนเดิม'
+        }
+      ];
+      saveMessages();
+      renderMessages();
+      closeModal('modal-confirm-clear');
+      showToast('ล้างหน้าจอแชตแล้ว');
+    });
+
+    document.getElementById('btn-mic').addEventListener('click', () => {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('เบราว์เซอร์นี้ยังไม่รองรับสั่งงานด้วยเสียง');
+        return;
+      }
+      try {
+        const rec = new SpeechRec();
+        rec.lang = 'th-TH';
+        rec.interimResults = false;
+        showToast('กำลังฟัง... พูดได้เลยครับ');
+        rec.onresult = (e) => {
+          const transcript = e.results[0][0].transcript;
+          chatInputEl.value = transcript;
+          handleSend(transcript);
+        };
+        rec.onerror = () => showToast('รับเสียงไม่สำเร็จ ลองใหม่อีกครั้งครับ');
+        rec.start();
+      } catch (e) {
+        showToast('เปิดไมโครโฟนไม่สำเร็จ');
+      }
+    });
+
+    // Saved Ideas logic
+    function saveIdeas() {
+      safeSet(STORAGE_KEYS.IDEAS, JSON.stringify(state.savedIdeas.slice(0, 100)));
+    }
+
+    function renderSavedIdeas() {
+      const listEl = document.getElementById('saved-ideas-list');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+      if (!state.savedIdeas.length) {
+        const empty = document.createElement('div');
+        empty.className = 'text-center py-8 px-4 text-xs text-zinc-400 bg-zinc-950 border border-zinc-800 rounded-2xl leading-relaxed';
+        empty.textContent = 'ยังไม่มีไอเดียที่เซฟไว้ เวลา AI เสนออะไรถูกใจ ให้กดปุ่ม "บันทึกไอเดีย" ใต้ข้อความได้เลยครับ';
+        listEl.appendChild(empty);
+        return;
+      }
+      state.savedIdeas.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-2.5';
+
+        const meta = document.createElement('div');
+        meta.className = 'flex items-center justify-between text-[11px] text-zinc-500';
+        meta.textContent = 'บันทึกเมื่อ ' + (item.createdAt || 'ไม่ระบุเวลา');
+        card.appendChild(meta);
+
+        const body = document.createElement('div');
+        body.className = 'text-sm text-zinc-100 leading-relaxed whitespace-pre-wrap max-h-40 overflow-y-auto';
+        body.textContent = item.text;
+        card.appendChild(body);
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center flex-wrap gap-2 pt-1';
+
+        const btnCopyIdea = document.createElement('button');
+        btnCopyIdea.type = 'button';
+        btnCopyIdea.className = 'px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-100 font-medium';
+        btnCopyIdea.textContent = 'คัดลอก';
+        btnCopyIdea.addEventListener('click', () => copyText(item.text));
+
+        const btnToMem = document.createElement('button');
+        btnToMem.type = 'button';
+        btnToMem.className = 'px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-amber-300 font-medium';
+        btnToMem.textContent = 'ส่งเข้าสมุดจำ';
+        btnToMem.addEventListener('click', () => {
+          const snippet = item.text.slice(0, 140).replace(/\n/g, ' ');
+          state.memory = state.memory.trim() + '\n- ' + snippet;
+          safeSet(STORAGE_KEYS.MEMORY, state.memory);
+          updateStatusUI();
+          showToast('ส่งเข้าสมุดจำแล้ว');
+        });
+
+        const btnUseIdea = document.createElement('button');
+        btnUseIdea.type = 'button';
+        btnUseIdea.className = 'px-2.5 py-1.5 rounded-lg bg-indigo-950 hover:bg-indigo-900 border border-indigo-800 text-xs text-indigo-200 font-medium';
+        btnUseIdea.textContent = 'เอาไปคุยต่อ';
+        btnUseIdea.addEventListener('click', () => {
+          chatInputEl.value = 'ต่อยอดจากไอเดียนี้หน่อย: ' + item.text.slice(0, 180).replace(/\n/g, ' ');
+          closeModal('modal-ideas');
+          chatInputEl.focus();
+        });
+
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'ml-auto px-2.5 py-1.5 rounded-lg text-xs text-red-400 hover:bg-red-950/60 font-medium';
+        btnDel.textContent = 'ลบ';
+        btnDel.addEventListener('click', () => {
+          state.savedIdeas.splice(idx, 1);
+          saveIdeas();
+          updateStatusUI();
+          renderSavedIdeas();
+          renderMessages();
+          showToast('ลบไอเดียแล้ว');
+        });
+
+        row.appendChild(btnCopyIdea);
+        row.appendChild(btnToMem);
+        row.appendChild(btnUseIdea);
+        row.appendChild(btnDel);
+        card.appendChild(row);
+
+        listEl.appendChild(card);
+      });
+    }
+
+    function openIdeasModal() {
+      closeDrawer();
+      renderSavedIdeas();
+      openModal('modal-ideas');
+    }
+
+    document.getElementById('menu-open-ideas').addEventListener('click', openIdeasModal);
+
+    // Music Player logic (YouTube-style playlist menu)
+    const musicIframeEl = document.getElementById('music-iframe');
+    const musicPlayerSectionEl = document.getElementById('music-player-section');
+    const musicAddBoxEl = document.getElementById('music-add-box');
+    const inputMusicTitleEl = document.getElementById('input-music-title');
+    const inputMusicChannelEl = document.getElementById('input-music-channel');
+    const inputMusicUrlEl = document.getElementById('input-music-url');
+    const linkOpenYoutubeEl = document.getElementById('link-open-youtube');
+    const musicNowTitleEl = document.getElementById('music-now-title');
+    const musicNowChannelEl = document.getElementById('music-now-channel');
+    const musicPlaylistFeedEl = document.getElementById('music-playlist-feed');
+    const musicCountBadgeEl = document.getElementById('music-count-badge');
+    const statusMusicTextEl = document.getElementById('status-music-text');
+
+    const DEFAULT_PLAYLIST = [
+      {
+        id: 'yt-7XqRZshoGaE',
+        videoId: '7XqRZshoGaE',
+        url: 'https://www.youtube.com/watch?v=7XqRZshoGaE',
+        title: '3 ช่า คาราบาว สุดมัน V.2 Acoustic Cover',
+        channel: 'SangkhomMusic'
+      }
+    ];
+
+    let musicPlaylist = [];
+    let currentTrackId = null;
+
+    function extractYoutubeId(url) {
+      try {
+        const u = String(url || '').trim();
+        const m1 = u.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+        if (m1) return m1[1];
+        const m2 = u.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+        if (m2) return m2[1];
+        const m3 = u.match(/embed\/([a-zA-Z0-9_-]{11})/);
+        if (m3) return m3[1];
+        const m4 = u.match(/shorts\/([a-zA-Z0-9_-]{11})/);
+        if (m4) return m4[1];
+        return null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function loadPlaylist() {
+      try {
+        const raw = safeGet(STORAGE_KEYS.PLAYLIST, '');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            musicPlaylist = parsed.filter(track => track && track.videoId && track.url);
+            return;
+          }
+        }
+      } catch (e) {}
+      musicPlaylist = DEFAULT_PLAYLIST.slice();
+    }
+
+    function savePlaylist() {
+      safeSet(STORAGE_KEYS.PLAYLIST, JSON.stringify(musicPlaylist));
+      if (statusMusicTextEl) {
+        statusMusicTextEl.textContent = musicPlaylist.length + ' เพลง • แตะเพื่อเลือกฟัง';
+      }
+      updateMenuBadges();
+    }
+
+    function playTrack(track) {
+      if (!track || !track.videoId) return;
+      currentTrackId = track.id;
+      musicPlayerSectionEl.classList.remove('hidden');
+      musicNowTitleEl.textContent = track.title;
+      musicNowChannelEl.textContent = track.channel || 'YouTube';
+      linkOpenYoutubeEl.href = track.url;
+      musicIframeEl.src = 'https://www.youtube-nocookie.com/embed/' + track.videoId + '?rel=0&playsinline=1&autoplay=1';
+      renderPlaylistFeed();
+    }
+
+    function renderPlaylistFeed() {
+      if (!musicPlaylistFeedEl) return;
+      musicPlaylistFeedEl.innerHTML = '';
+      if (musicCountBadgeEl) {
+        musicCountBadgeEl.textContent = musicPlaylist.length + ' เพลง';
+      }
+      if (musicPlaylist.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-center py-8 px-4 text-xs text-zinc-400 bg-zinc-900 border border-zinc-800 rounded-2xl';
+        empty.textContent = 'ยังไม่มีเพลงในรายการ กด “+ เพิ่มเพลง” เพื่อเพิ่มลิงก์ YouTube';
+        musicPlaylistFeedEl.appendChild(empty);
+        return;
+      }
+      musicPlaylist.forEach((track, idx) => {
+        const isPlaying = track.id === currentTrackId && !musicPlayerSectionEl.classList.contains('hidden');
+        const card = document.createElement('div');
+        card.className = isPlaying
+          ? 'bg-zinc-900 border border-rose-500/80 rounded-2xl p-2 flex gap-2.5 items-center transition active:scale-[0.99]'
+          : 'bg-zinc-900/70 hover:bg-zinc-900 border border-zinc-800 rounded-2xl p-2 flex gap-2.5 items-center transition active:scale-[0.99]';
+
+        // Thumbnail box (16:9 YouTube style)
+        const thumbBtn = document.createElement('button');
+        thumbBtn.type = 'button';
+        thumbBtn.className = 'relative w-28 aspect-video rounded-xl overflow-hidden bg-black shrink-0 border border-zinc-800';
+        const thumbImg = document.createElement('img');
+        thumbImg.src = 'https://i.ytimg.com/vi/' + track.videoId + '/hqdefault.jpg';
+        thumbImg.alt = track.title;
+        thumbImg.className = 'w-full h-full object-cover';
+        thumbBtn.appendChild(thumbImg);
+
+        const badge = document.createElement('div');
+        badge.className = isPlaying
+          ? 'absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-rose-600 text-[10px] font-semibold text-white'
+          : 'absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-medium text-white';
+        badge.textContent = isPlaying ? 'กำลังเล่น' : 'เล่น';
+        thumbBtn.appendChild(badge);
+        thumbBtn.addEventListener('click', () => playTrack(track));
+        card.appendChild(thumbBtn);
+
+        // Info
+        const infoBtn = document.createElement('button');
+        infoBtn.type = 'button';
+        infoBtn.className = 'min-w-0 flex-1 text-left py-0.5';
+        const t = document.createElement('div');
+        t.className = 'text-xs font-semibold text-zinc-100 leading-snug line-clamp-2';
+        t.textContent = track.title;
+        const c = document.createElement('div');
+        c.className = 'text-[11px] text-zinc-400 truncate mt-1';
+        c.textContent = track.channel || 'YouTube';
+        infoBtn.appendChild(t);
+        infoBtn.appendChild(c);
+        infoBtn.addEventListener('click', () => playTrack(track));
+        card.appendChild(infoBtn);
+
+        // Remove button (keep at least 1 track if desired, allow deleting any)
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.setAttribute('aria-label', 'ลบเพลง');
+        delBtn.className = 'p-1.5 rounded-full text-zinc-500 hover:text-red-400 hover:bg-zinc-800 shrink-0 text-xs';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          musicPlaylist.splice(idx, 1);
+          if (currentTrackId === track.id) {
+            currentTrackId = null;
+            musicIframeEl.src = '';
+            musicPlayerSectionEl.classList.add('hidden');
+          }
+             savePlaylist();
+          renderPlaylistFeed();
+          showToast('ลบออกจากรายการแล้ว');
+        });
+        card.appendChild(delBtn);
+
+        musicPlaylistFeedEl.appendChild(card);
+      });
+    }
+
+    function openMusicModal() {
+      closeDrawer();
+      loadPlaylist();
+      if (statusMusicTextEl) {
+        statusMusicTextEl.textContent = musicPlaylist.length + ' เพลง • แตะเพื่อเลือกฟัง';
+      }
+      // Show playlist menu first just like YouTube
+      musicPlayerSectionEl.classList.add('hidden');
+      musicIframeEl.src = '';
+      currentTrackId = null;
+      if (musicPlaylist[0]) {
+        linkOpenYoutubeEl.href = musicPlaylist[0].url;
+      }
+      renderPlaylistFeed();
+      openModal('modal-music');
+    }
+
+    function closeMusicModal() {
+      musicIframeEl.src = '';
+      musicPlayerSectionEl.classList.add('hidden');
+      currentTrackId = null;
+      closeModal('modal-music');
+    }
+
+    loadPlaylist();
+    if (statusMusicTextEl) {
+      statusMusicTextEl.textContent = musicPlaylist.length + ' เพลง • แตะเพื่อเลือกฟัง';
+    }
+    updateMenuBadges();
+
+    document.getElementById('menu-open-music').addEventListener('click', openMusicModal);
+    document.getElementById('btn-close-music').addEventListener('click', closeMusicModal);
+    document.getElementById('btn-close-music-top').addEventListener('click', closeMusicModal);
+    document.getElementById('btn-toggle-add-music').addEventListener('click', () => {
+      musicAddBoxEl.classList.toggle('hidden');
+    });
+    document.getElementById('btn-hide-player').addEventListener('click', () => {
+      musicIframeEl.src = '';
+      musicPlayerSectionEl.classList.add('hidden');
+      currentTrackId = null;
+      renderPlaylistFeed();
+    });
+    document.getElementById('btn-load-music').addEventListener('click', () => {
+      const url = inputMusicUrlEl.value.trim();
+      const customTitle = inputMusicTitleEl.value.trim();
+      const customChannel = inputMusicChannelEl.value.trim();
+      const vid = extractYoutubeId(url);
+      if (!vid) {
+        showToast('กรุณาวางลิงก์ YouTube ให้ถูกต้อง');
+        return;
+      }
+      const newTrack = {
+        id: 'yt-' + vid + '-' + Date.now(),
+        videoId: vid,
+        url: 'https://www.youtube.com/watch?v=' + vid,
+        title: customTitle || ('เพลง YouTube (' + vid + ')'),
+        channel: customChannel || 'YouTube'
+      };
+      musicPlaylist.unshift(newTrack);
+      savePlaylist();
+      inputMusicUrlEl.value = '';
+      inputMusicTitleEl.value = '';
+      inputMusicChannelEl.value = '';
+      musicAddBoxEl.classList.add('hidden');
+      playTrack(newTrack);
+      showToast('เพิ่มเข้าหน้าเมนูเพลงแล้ว');
+    });
+
+    // Init
+    updateStatusUI();
+    renderMessages();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
