@@ -424,7 +424,12 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
     #modal-update > div {
-      padding-bottom: max(176px, calc(env(safe-area-inset-bottom) + 162px));
+      padding-bottom: max(200px, calc(env(safe-area-inset-bottom) + 186px));
+    }
+    /* ===== รอบนี้: ระยะล่างหน้าต่างตั้งค่าและเพลง (+24px) ===== */
+    #modal-settings > div,
+    #modal-music > div {
+      padding-bottom: calc(max(36px, env(safe-area-inset-bottom)) + 24px);
     }
   </style>
 </head>
