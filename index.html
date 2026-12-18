@@ -406,6 +406,16 @@
       min-height: 36px;
       touch-action: manipulation;
     }
+    /* ===== รอบนี้: ระยะล่างเมนูและหน้าต่างอัปเดต (กันชนแถบปุ่มนำทาง) ===== */
+    #drawer > div:last-child {
+      padding-bottom: max(112px, calc(env(safe-area-inset-bottom) + 100px));
+    }
+    #modal-update {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    #modal-update > div {
+      padding-bottom: max(120px, calc(env(safe-area-inset-bottom) + 110px));
+    }
   </style>
 </head>
 <body class="bg-black text-zinc-100 min-h-screen flex flex-col">
@@ -640,27 +650,27 @@
         <div class="px-1 pt-2 text-[11px] font-semibold text-zinc-500 tracking-wide">รวมแอป AI &amp; กล้อง</div>
         <div class="bg-zinc-800 border border-zinc-700 rounded-2xl divide-y divide-zinc-700 overflow-hidden">
           <a id="app-link-chatgpt" href="https://chatgpt.com" target="_blank" rel="noopener" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left" style="text-decoration:none">
-            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">GPT</div>
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold"><svg width="22" height="22" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#10A37F"/><path d="M12 5.2l1.9 4.9 4.9 1.9-4.9 1.9L12 18.8l-1.9-4.9-4.9-1.9 4.9-1.9z" fill="#ffffff"/></svg></div>
             <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">ChatGPT</div><div class="text-xs text-zinc-400 truncate">เปิดในแท็บใหม่</div></div>
           </a>
           <a id="app-link-gemini" href="https://gemini.google.com" target="_blank" rel="noopener" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left" style="text-decoration:none">
-            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">GEM</div>
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold"><svg width="22" height="22" viewBox="0 0 24 24"><defs><linearGradient id="gmgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4285F4"/><stop offset="0.55" stop-color="#9B72CB"/><stop offset="1" stop-color="#D96570"/></linearGradient></defs><path d="M12 2C12.6 7.6 16.4 11.4 22 12 16.4 12.6 12.6 16.4 12 22 11.4 16.4 7.6 12.6 2 12 7.6 11.4 11.4 7.6 12 2z" fill="url(#gmgrad)"/></svg></div>
             <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">Gemini</div><div class="text-xs text-zinc-400 truncate">เปิดในแท็บใหม่</div></div>
           </a>
           <a id="app-link-claude" href="https://claude.ai" target="_blank" rel="noopener" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left" style="text-decoration:none">
-            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">CL</div>
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold"><svg width="22" height="22" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#1F1712"/><path d="M12 5.5v13M6.6 8.6l10.8 6.2M6.6 15.4l10.8-6.2" stroke="#D97757" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></div>
             <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">Code / Claude</div><div class="text-xs text-zinc-400 truncate">เปิดในแท็บใหม่</div></div>
           </a>
           <button id="app-open-camera" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
-            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">CAM</div>
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold"><svg width="22" height="22" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0B1A33"/><rect x="4" y="7.5" width="11" height="9" rx="2" fill="#60A5FA"/><path d="M15.5 10.5l4.5-2.5v8l-4.5-2.5z" fill="#93C5FD"/></svg></div>
             <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">กล้อง IP Webcam</div><div class="text-xs text-zinc-400 truncate">เปิดแผงควบคุมกล้องในแอป</div></div>
           </button>
           <button id="app-open-termux" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
-            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">TMX</div>
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold"><svg width="22" height="22" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0F172A"/><path d="M6.5 8.5l3.5 3.5-3.5 3.5" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M12.5 16h5" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/></svg></div>
             <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">Termux</div><div class="text-xs text-zinc-400 truncate">ลองเปิดแอป Termux บนเครื่อง</div></div>
           </button>
           <button id="app-open-files" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
-            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">DIR</div>
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" fill="#F59E0B"/><path d="M3 10h18v7a2 2 0 01-2 2H5a2 2 0 01-2-2z" fill="#FBBF24"/></svg></div>
             <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">โฟลเดอร์ของโทรศัพท์</div><div class="text-xs text-zinc-400 truncate">เปิดหน้าเลือกไฟล์ของเครื่อง</div></div>
           </button>
         </div>
@@ -2363,6 +2373,14 @@
     // Init
     updateStatusUI();
     renderMessages();
+
+    function scrollChatToBottom() {
+      chatScrollEl.scrollTop = chatScrollEl.scrollHeight;
+      chatInputEl.scrollIntoView({ block: 'end' });
+    }
+    scrollChatToBottom();
+    setTimeout(scrollChatToBottom, 150);
+    window.addEventListener('load', scrollChatToBottom);
   </script>
   <script>
     if ('serviceWorker' in navigator) {
