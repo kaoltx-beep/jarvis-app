@@ -402,6 +402,10 @@
     #camera-panel button {
       min-height: 44px;
     }
+    .cam-path-chip {
+      min-height: 36px;
+      touch-action: manipulation;
+    }
   </style>
 </head>
 <body class="bg-black text-zinc-100 min-h-screen flex flex-col">
@@ -462,6 +466,12 @@
         <div class="flex gap-2">
           <input id="input-cam-url" type="url" placeholder="http://127.0.0.1:8080" class="flex-1 bg-zinc-950 border border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-zinc-400" />
           <button id="btn-start-cam" type="button" class="px-3 py-2 rounded-xl bg-zinc-100 text-black text-xs font-semibold hover:bg-white shrink-0">เปิดภาพสด</button>
+        </div>
+
+        <div class="flex flex-wrap gap-2" id="cam-path-chips">
+          <button type="button" data-cam-path="/video" class="cam-path-chip px-3 py-1.5 rounded-full text-[11px] font-semibold border">/video (ภาพสด)</button>
+          <button type="button" data-cam-path="/shot.jpg" class="cam-path-chip px-3 py-1.5 rounded-full text-[11px] font-semibold border">/shot.jpg (ภาพนิ่ง)</button>
+          <button type="button" data-cam-path="/photoaf.jpg" class="cam-path-chip px-3 py-1.5 rounded-full text-[11px] font-semibold border">/photoaf.jpg (ภาพนิ่ง)</button>
         </div>
 
         <div id="cam-stream-box" class="hidden bg-black rounded-xl overflow-hidden relative min-h-44 flex items-center justify-center">
@@ -874,6 +884,7 @@
       GITHUB_URL: 'jarvis_github_url_v1',
       MODE: 'jarvis_mode_v1',
       CAM_URL: 'jarvis_cam_url_v1',
+      CAM_PATH: 'jarvis_cam_path_v1',
       SOUND: 'jarvis_sound_v1',
       MUSIC_URL: 'jarvis_music_url_v1',
       IDEAS: 'jarvis_saved_ideas_v1',
@@ -928,6 +939,7 @@
       githubUrl: safeGet(STORAGE_KEYS.GITHUB_URL, 'https://kaoltx-beep.github.io/jarvis-app/'),
       mode: safeGet(STORAGE_KEYS.MODE, 'general'),
       camUrl: safeGet(STORAGE_KEYS.CAM_URL, 'http://127.0.0.1:8080'),
+      camPath: safeGet(STORAGE_KEYS.CAM_PATH, '/video'),
       musicUrl: safeGet(STORAGE_KEYS.MUSIC_URL, 'https://www.youtube.com/watch?v=7XqRZshoGaE'),
       pendingImageBase64: null,
       pendingImageMime: 'image/jpeg',
@@ -1557,12 +1569,58 @@
     const camErrorMsgEl = document.getElementById('cam-error-msg');
     const inputFilePhotoEl = document.getElementById('input-file-photo');
 
+    function normalizeCamBase(raw) {
+      return String(raw || '').trim().replace(/\/+$/, '');
+    }
+
+    function camErrorHelp() {
+      const base = state.camUrl || '';
+      const pageIsHttps = window.location.protocol === 'https:';
+      if (pageIsHttps && base.startsWith('http://')) {
+        return 'ดึงภาพไม่ได้เพราะเบราว์เซอร์บล็อกลิงก์ http ของกล้องจากหน้าเว็บที่เปิดแบบ https (ตัวกันความปลอดภัย) ให้ใช้ปุ่ม "เลือกรูป / ถ่ายเอง" แทนได้ครับ';
+      }
+      return 'ลิงก์นี้ยังไม่เปิด: ตรวจว่าแอป IP Webcam เปิดอยู่และกดเริ่มเซิร์ฟเวอร์แล้ว ดูที่อยู่ในแอปแล้วลองใหม่ (เช่น http://ip:8080/video)';
+    }
+
+    function updateCamChipsUI() {
+      document.querySelectorAll('.cam-path-chip').forEach(btn => {
+        const active = btn.getAttribute('data-cam-path') === state.camPath;
+        btn.className = 'cam-path-chip px-3 py-1.5 rounded-full text-[11px] font-semibold border ' +
+          (active ? 'bg-zinc-100 text-black border-zinc-100' : 'bg-zinc-800 text-zinc-200 border-zinc-700');
+      });
+    }
+
+    function startCamStream() {
+      const base = normalizeCamBase(inputCamUrlEl.value || state.camUrl);
+      if (!base) {
+        showToast('กรุณาใส่ที่อยู่ IP Webcam ก่อนครับ');
+        return;
+      }
+      state.camUrl = base;
+      safeSet(STORAGE_KEYS.CAM_URL, base);
+      const path = state.camPath || '/video';
+      const isStill = /\.jpe?g$/i.test(path);
+      camStreamBoxEl.classList.remove('hidden');
+      camErrorMsgEl.classList.add('hidden');
+      camStreamImgEl.classList.remove('hidden');
+      camStreamImgEl.src = base + path + (isStill ? '?t=' + Date.now() : '');
+      updateCamChipsUI();
+    }
+
     function openCameraPanel() {
       closeDrawer();
       inputCamUrlEl.value = state.camUrl;
       cameraPanelEl.classList.remove('hidden');
       chatScrollEl.scrollTop = 0;
+      updateCamChipsUI();
+      if (state.camUrl) startCamStream();
     }
+
+    // บันทึกลิงก์ล่าสุดอัตโนมัติเมื่อพิมพ์
+    inputCamUrlEl.addEventListener('input', () => {
+      const base = normalizeCamBase(inputCamUrlEl.value);
+      if (base) safeSet(STORAGE_KEYS.CAM_URL, base);
+    });
 
     document.getElementById('menu-open-camera').addEventListener('click', openCameraPanel);
     document.getElementById('btn-plus').addEventListener('click', openCameraPanel);
@@ -1570,24 +1628,21 @@
       cameraPanelEl.classList.add('hidden');
     });
 
-    document.getElementById('btn-start-cam').addEventListener('click', () => {
-      const base = inputCamUrlEl.value.trim().replace(/\/+$/, '');
-      if (!base) {
-        showToast('กรุณาใส่ที่อยู่ IP Webcam ก่อนครับ');
-        return;
-      }
-      state.camUrl = base;
-      safeSet(STORAGE_KEYS.CAM_URL, base);
-      camStreamBoxEl.classList.remove('hidden');
-      camErrorMsgEl.classList.add('hidden');
-      camStreamImgEl.classList.remove('hidden');
-      camStreamImgEl.src = base + '/video';
+    document.querySelectorAll('.cam-path-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.camPath = btn.getAttribute('data-cam-path');
+        safeSet(STORAGE_KEYS.CAM_PATH, state.camPath);
+        startCamStream();
+      });
     });
 
+    document.getElementById('btn-start-cam').addEventListener('click', startCamStream);
+
     camStreamImgEl.addEventListener('error', () => {
+      if (!camStreamImgEl.getAttribute('src')) return;
       camStreamImgEl.classList.add('hidden');
       camErrorMsgEl.classList.remove('hidden');
-      camErrorMsgEl.textContent = 'ดึงภาพสดจากกล้องไม่สำเร็จ (ถ้าเปิดผ่านหน้าเว็บ https เบราว์เซอร์จะบล็อกกล้อง http ในเครื่อง แนะนำให้ดาวน์โหลดไฟล์แอปไปเปิดในเครื่อง หรือใช้ปุ่ม "เลือกรูป / ถ่ายเอง" ด้านล่างแทนครับ)';
+      camErrorMsgEl.textContent = camErrorHelp();
     });
 
     document.getElementById('btn-stop-cam').addEventListener('click', () => {
@@ -1596,7 +1651,7 @@
     });
 
     document.getElementById('btn-snap-cam').addEventListener('click', async () => {
-      const base = inputCamUrlEl.value.trim().replace(/\/+$/, '');
+      const base = normalizeCamBase(inputCamUrlEl.value || state.camUrl);
       if (!base) {
         showToast('กรุณาใส่ที่อยู่กล้องก่อนครับ');
         return;
@@ -1617,7 +1672,7 @@
         };
         reader.readAsDataURL(blob);
       } catch (e) {
-        showToast('ดึงภาพนิ่งจากกล้องตรงๆ ไม่ได้ ใช้ปุ่ม "เลือกรูป / ถ่ายเอง" แทนได้ครับ');
+        showToast(camErrorHelp());
       }
     });
 
