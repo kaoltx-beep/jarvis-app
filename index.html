@@ -408,13 +408,13 @@
     }
     /* ===== รอบนี้: ระยะล่างเมนูและหน้าต่างอัปเดต (กันชนแถบปุ่มนำทาง) ===== */
     #drawer > div:last-child {
-      padding-bottom: max(112px, calc(env(safe-area-inset-bottom) + 100px));
+      padding-bottom: max(140px, calc(env(safe-area-inset-bottom) + 128px));
     }
     #modal-update {
       padding-bottom: env(safe-area-inset-bottom);
     }
     #modal-update > div {
-      padding-bottom: max(120px, calc(env(safe-area-inset-bottom) + 110px));
+      padding-bottom: max(150px, calc(env(safe-area-inset-bottom) + 136px));
     }
   </style>
 </head>
@@ -1145,7 +1145,7 @@
     function speakText(text) {
       try {
         if (!('speechSynthesis' in window)) {
-          showToast('มือถือรุ่นนี้ยังไม่รองรับการอ่านออกเสียง');
+          showToast('เครื่องนี้อ่านออกเสียงไม่ได้');
           return;
         }
         window.speechSynthesis.cancel();
@@ -1159,7 +1159,7 @@
         window.speechSynthesis.speak(utter);
         showToast('กำลังอ่านออกเสียงผู้หญิง');
       } catch (e) {
-        showToast('ไม่สามารถอ่านออกเสียงได้');
+        showToast('อ่านออกเสียงไม่สำเร็จ');
       }
     }
 
@@ -1624,8 +1624,11 @@
       closeDrawer();
       inputCamUrlEl.value = state.camUrl;
       cameraPanelEl.classList.remove('hidden');
-      chatScrollEl.scrollTop = 0;
       updateCamChipsUI();
+      requestAnimationFrame(() => {
+        chatScrollEl.scrollTop = 0;
+        cameraPanelEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
       if (state.camUrl) startCamStream();
     }
 
