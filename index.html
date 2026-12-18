@@ -374,6 +374,34 @@
       #header-title { font-size: 15px; }
       #quick-chips .chip-btn { font-size: 12px; padding-left: 12px; padding-right: 12px; }
     }
+    /* ===== รอบนี้: ระยะล่างหน้าต่างอัปเดต + ปุ่มแตะง่าย ===== */
+    #modal-update > div {
+      padding-bottom: max(104px, calc(env(safe-area-inset-bottom) + 92px));
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    #btn-plus,
+    #btn-send,
+    #btn-mic,
+    #btn-pick-photo,
+    #btn-snap-cam,
+    #btn-start-cam,
+    #btn-stop-cam,
+    #btn-close-camera-panel,
+    #quick-chips button {
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    #btn-plus,
+    #btn-send,
+    #btn-mic {
+      position: relative;
+      z-index: 1;
+    }
+    #camera-panel button {
+      min-height: 44px;
+    }
   </style>
 </head>
 <body class="bg-black text-zinc-100 min-h-screen flex flex-col">
@@ -603,6 +631,10 @@
         <button id="menu-download-html" type="button" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-zinc-900 text-sm font-medium text-zinc-200">
           ดาวน์โหลดไฟล์แอปนี้ขึ้น GitHub
         </button>
+        <button id="menu-toggle-sound" type="button" class="menu-item-anim w-full text-left px-3 py-3 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 text-sm font-medium text-zinc-200 flex items-center justify-between">
+          <span>เสียงแจ้งเตือน</span>
+          <span id="sound-state-text" class="text-xs text-zinc-400"></span>
+        </button>
         <button id="menu-clear-chat" type="button" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-red-950/60 text-sm font-medium text-red-400">
           ล้างประวัติแชตในหน้าจอ
         </button>
@@ -814,6 +846,7 @@
       GITHUB_URL: 'jarvis_github_url_v1',
       MODE: 'jarvis_mode_v1',
       CAM_URL: 'jarvis_cam_url_v1',
+      SOUND: 'jarvis_sound_v1',
       MUSIC_URL: 'jarvis_music_url_v1',
       IDEAS: 'jarvis_saved_ideas_v1',
       PLAYLIST: 'jarvis_playlist_v1'
@@ -1365,6 +1398,50 @@
       });
     }
 
+    let soundEnabled = safeGet(STORAGE_KEYS.SOUND, '1') === '1';
+    let audioCtx = null;
+    function getAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+    function playNotes(notes) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      notes.forEach((n) => {
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const t0 = now + n.at;
+          osc.type = 'sine';
+          osc.frequency.value = n.freq;
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.05, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + n.dur + 0.02);
+        } catch (e) {}
+      });
+    }
+    function playSendSound() {
+      playNotes([{ freq: 620, at: 0, dur: 0.09 }]);
+    }
+    function playDoneSound() {
+      playNotes([{ freq: 880, at: 0, dur: 0.12 }, { freq: 1175, at: 0.12, dur: 0.18 }]);
+    }
+
     async function handleSend(overrideText) {
       const text = (typeof overrideText === 'string' ? overrideText : chatInputEl.value).trim();
       const imgData = state.pendingImageBase64;
@@ -1413,6 +1490,7 @@
       state.loadingStatus = stages[0].title;
       state.loadingSub = stages[0].sub;
       btnSendEl.disabled = true;
+      playSendSound();
       renderMessages();
 
       const timerInterval = setInterval(() => {
@@ -1439,6 +1517,7 @@
         btnSendEl.disabled = false;
         saveMessages();
         renderMessages();
+        playDoneSound();
       }
     }
 
@@ -2141,6 +2220,18 @@
       playTrack(newTrack);
       showToast('เพิ่มเข้าหน้าเมนูเพลงแล้ว');
     });
+
+    function updateSoundUI() {
+      document.getElementById('sound-state-text').textContent = soundEnabled ? 'เปิดอยู่' : 'ปิดอยู่';
+    }
+    document.getElementById('menu-toggle-sound').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      safeSet(STORAGE_KEYS.SOUND, soundEnabled ? '1' : '0');
+      updateSoundUI();
+      showToast(soundEnabled ? 'เปิดเสียงแจ้งเตือนแล้ว' : 'ปิดเสียงแจ้งเตือนแล้ว');
+      if (soundEnabled) playDoneSound();
+    });
+    updateSoundUI();
 
     // Init
     updateStatusUI();
