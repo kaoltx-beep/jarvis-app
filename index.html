@@ -193,6 +193,187 @@
       background: linear-gradient(90deg, transparent, #38bdf8, #818cf8, #34d399, transparent);
       animation: ocSweep 1.35s ease-in-out infinite;
     }
+
+    /* ===== Mobile polish (ธีมดำเดิม) — เฉพาะหน้าตา ===== */
+    body {
+      line-height: 1.7;
+      letter-spacing: 0.01em;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: contain;
+    }
+    svg {
+      shape-rendering: geometricPrecision;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    header button,
+    footer button,
+    #chat-messages button {
+      min-height: 44px;
+      min-width: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    header {
+      border-bottom-color: #27272A;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    header svg {
+      width: 24px;
+      height: 24px;
+    }
+    #header-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    #chat-scroll {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    #chat-messages > div {
+      border-radius: 18px;
+    }
+    #chat-messages .whitespace-pre-wrap {
+      line-height: 1.75;
+      word-break: break-word;
+    }
+    footer {
+      padding-left: 12px;
+      padding-right: 12px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, #000000 70%, rgba(0, 0, 0, 0.92));
+    }
+    #quick-chips {
+      gap: 8px;
+      padding-bottom: 10px;
+      scroll-snap-type: x proximity;
+    }
+    #quick-chips .chip-btn {
+      min-height: 36px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+      border-radius: 9999px;
+      scroll-snap-align: start;
+      border: 1px solid #27272A;
+    }
+    #btn-plus,
+    #btn-send {
+      width: 48px;
+      height: 48px;
+      border-radius: 9999px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+    #btn-send {
+      background-color: #F4F4F5;
+      color: #000000;
+    }
+    #btn-send:hover {
+      background-color: #FFFFFF;
+    }
+    #btn-plus {
+      border: 1px solid #27272A;
+    }
+    #btn-send svg,
+    #btn-plus svg {
+      width: 22px;
+      height: 22px;
+    }
+    footer .flex.items-center.bg-white,
+    footer .flex-1.flex.items-center {
+      min-height: 48px;
+      border-radius: 9999px;
+      border-color: #3F3F46;
+      background-color: #09090B;
+      padding-top: 10px;
+      padding-bottom: 10px;
+    }
+    #chat-input {
+      font-size: 16px; /* กันมือถือซูมเวลาโฟกัส */
+      color: #F4F4F5;
+    }
+    #btn-mic {
+      min-width: 40px;
+      min-height: 40px;
+    }
+    #btn-mic svg {
+      width: 22px;
+      height: 22px;
+    }
+    #btn-clear-pending-img,
+    #btn-close-camera-panel {
+      min-height: 36px;
+      min-width: 36px;
+    }
+    #pending-image-bar {
+      border-radius: 18px;
+      background-color: #09090B;
+      border-color: #27272A;
+    }
+    #pending-image-thumb {
+      border-radius: 12px;
+    }
+    #drawer {
+      border-right: 1px solid #27272A;
+      background-color: #09090B;
+    }
+    #drawer button {
+      min-height: 48px;
+      border-radius: 14px;
+    }
+    #drawer .menu-icon-box,
+    .menu-item-anim .menu-icon-box {
+      border-radius: 12px;
+    }
+    .modal-panel-anim {
+      border-radius: 28px;
+    }
+    .modal-panel-anim button,
+    .modal-panel-anim input,
+    .modal-panel-anim select,
+    .modal-panel-anim textarea {
+      min-height: 46px;
+      border-radius: 14px;
+    }
+    .modal-panel-anim textarea {
+      min-height: 0;
+    }
+    .modal-panel-anim [data-close-modal] {
+      min-width: 44px;
+    }
+    #modal-settings input,
+    #modal-memory textarea {
+      font-size: 16px;
+    }
+    #update-result {
+      border-radius: 14px;
+      line-height: 1.7;
+    }
+    #update-result a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: #18181B;
+      border: 1px solid #3F3F46;
+      text-decoration: none;
+    }
+    #toast {
+      border-radius: 9999px;
+      border: 1px solid #27272A;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+    :focus-visible {
+      outline: 2px solid #38bdf8;
+      outline-offset: 2px;
+    }
+    @media (max-width: 380px) {
+      #header-title { font-size: 15px; }
+      #quick-chips .chip-btn { font-size: 12px; padding-left: 12px; padding-right: 12px; }
+    }
   </style>
 </head>
 <body class="bg-black text-zinc-100 min-h-screen flex flex-col">
@@ -495,7 +676,7 @@
           <button type="button" data-close-modal="modal-update" class="p-1.5 rounded-full hover:bg-zinc-800 text-zinc-400">✕</button>
         </div>
         <p class="text-xs text-zinc-400 leading-relaxed">
-          เมื่อคุณเอาไฟล์แอปนี้ไปวางบน GitHub Pages แล้ว สามารถวางลิงก์ไว้ตรงนี้เพื่อกดเช็กเวอร์ชันใหม่ได้ทันทีโดยคีย์และประวัติแชตไม่หาย
+          เมื่อคุณเอาไฟล์แอปนี้ไปวางบน GitHub Pages แล้ว สามารถวางลิงก์ไว้ตรงนี้เพื่อกดตรวจสอบว่าลิงก์เปิดได้ไหม ระบบจะไม่ติดตั้งเวอร์ชันใหม่ให้อัตโนมัติ คีย์และประวัติแชตยังอยู่เหมือนเดิม
         </p>
         <div>
           <label for="input-github-url" class="block text-xs font-semibold text-zinc-300 mb-1">ลิงก์ GitHub Pages ของคุณ</label>
@@ -504,7 +685,7 @@
         <div id="update-result" class="hidden text-xs p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-300"></div>
         <div class="flex gap-2">
           <button id="btn-save-github-url" type="button" class="px-4 py-2.5 rounded-xl border border-zinc-700 text-sm font-medium text-zinc-200 hover:bg-zinc-800">บันทึกลิงก์</button>
-          <button id="btn-check-update" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-zinc-100 text-black text-sm font-semibold hover:bg-white">ตรวจสอบและอัปเดต</button>
+          <button id="btn-check-update" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-zinc-100 text-black text-sm font-semibold hover:bg-white">ตรวจสอบลิงก์</button>
         </div>
       </div>
     </div>
@@ -1383,7 +1564,7 @@
 
     btnSendEl.addEventListener('click', () => handleSend());
     chatInputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') handleSend();
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) handleSend();
     });
 
     document.querySelectorAll('.chip-btn').forEach(btn => {
@@ -1507,10 +1688,14 @@
       try {
         const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error('สถานะ ' + res.status);
-        resBox.textContent = 'เชื่อมต่อ GitHub สำเร็จ! กำลังดึงหน้าแอปเวอร์ชันล่าสุดมาแสดงให้ครับ';
-        setTimeout(() => {
-          window.location.href = url;
-        }, 900);
+        resBox.textContent = 'ลิงก์นี้เปิดได้แล้วครับ แต่แอปนี้ยังไม่ได้ติดตั้งเวอร์ชันใหม่ให้อัตโนมัติ ถ้าต้องการใช้หน้าแอปบนลิงก์นี้ ให้แตะปุ่มด้านล่าง';
+        const openLink = document.createElement('a');
+        openLink.href = url;
+        openLink.target = '_blank';
+        openLink.rel = 'noopener';
+        openLink.textContent = 'เปิดหน้าแอปบน GitHub';
+        openLink.className = 'inline-block mt-2 font-semibold text-zinc-100 underline';
+        resBox.appendChild(openLink);
       } catch (e) {
         resBox.textContent = 'ยังดึงจากลิงก์นี้ไม่ได้ (' + e.message + ') ตรวจสอบว่าเปิด GitHub Pages แล้วและลิงก์ขึ้นต้นด้วย https://';
       }
