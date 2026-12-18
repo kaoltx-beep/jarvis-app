@@ -624,6 +624,34 @@
             </div>
           </button>
         </div>
+        <div class="px-1 pt-2 text-[11px] font-semibold text-zinc-500 tracking-wide">รวมแอป AI &amp; กล้อง</div>
+        <div class="bg-zinc-800 border border-zinc-700 rounded-2xl divide-y divide-zinc-700 overflow-hidden">
+          <a id="app-link-chatgpt" href="https://chatgpt.com" target="_blank" rel="noopener" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left" style="text-decoration:none">
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">GPT</div>
+            <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">ChatGPT</div><div class="text-xs text-zinc-400 truncate">เปิดในแท็บใหม่</div></div>
+          </a>
+          <a id="app-link-gemini" href="https://gemini.google.com" target="_blank" rel="noopener" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left" style="text-decoration:none">
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">GEM</div>
+            <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">Gemini</div><div class="text-xs text-zinc-400 truncate">เปิดในแท็บใหม่</div></div>
+          </a>
+          <a id="app-link-claude" href="https://claude.ai" target="_blank" rel="noopener" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left" style="text-decoration:none">
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">CL</div>
+            <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">Code / Claude</div><div class="text-xs text-zinc-400 truncate">เปิดในแท็บใหม่</div></div>
+          </a>
+          <button id="app-open-camera" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">CAM</div>
+            <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">กล้อง IP Webcam</div><div class="text-xs text-zinc-400 truncate">เปิดแผงควบคุมกล้องในแอป</div></div>
+          </button>
+          <button id="app-open-termux" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">TMX</div>
+            <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">Termux</div><div class="text-xs text-zinc-400 truncate">ลองเปิดแอป Termux บนเครื่อง</div></div>
+          </button>
+          <button id="app-open-files" type="button" class="menu-item-anim w-full px-3 py-3 flex items-center gap-3 hover:bg-zinc-800 active:bg-zinc-700 text-left">
+            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-zinc-100 border border-zinc-700 flex items-center justify-center shrink-0 text-[11px] font-bold">DIR</div>
+            <div class="min-w-0 flex-1"><div class="font-semibold text-sm text-zinc-100 truncate">โฟลเดอร์ของโทรศัพท์</div><div class="text-xs text-zinc-400 truncate">เปิดหน้าเลือกไฟล์ของเครื่อง</div></div>
+          </button>
+        </div>
+        <input id="input-folder-picker" type="file" multiple class="hidden" />
         <div class="border-t border-zinc-800 my-2"></div>
         <button id="menu-export-backup" type="button" class="w-full text-left px-3.5 py-3 rounded-xl hover:bg-zinc-900 text-sm font-medium text-zinc-200">
           ส่งออกข้อมูลสำรอง (ไฟล์ JSON)
@@ -2232,6 +2260,39 @@
       if (soundEnabled) playDoneSound();
     });
     updateSoundUI();
+
+    // ===== รวมแอป AI & กล้อง =====
+    ['app-link-chatgpt', 'app-link-gemini', 'app-link-claude'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => closeDrawer());
+    });
+    document.getElementById('app-open-camera').addEventListener('click', openCameraPanel);
+
+    document.getElementById('app-open-termux').addEventListener('click', () => {
+      closeDrawer();
+      let leftPage = false;
+      const onHide = () => { if (document.hidden) leftPage = true; };
+      document.addEventListener('visibilitychange', onHide);
+      try {
+        window.location.href = 'termux://';
+      } catch (e) {}
+      setTimeout(() => {
+        document.removeEventListener('visibilitychange', onHide);
+        if (!leftPage && !document.hidden) {
+          showToast('เปิด Termux ผ่านเบราว์เซอร์ไม่ได้โดยตรง กรุณาเปิดแอป Termux เองจากหน้าจอโทรศัพท์');
+        }
+      }, 1500);
+    });
+
+    document.getElementById('app-open-files').addEventListener('click', () => {
+      closeDrawer();
+      showToast('เว็บแอปเปิดได้เฉพาะหน้าเลือกไฟล์ ไม่สามารถเปิดโฟลเดอร์ตรงๆ ได้ ถ้าไม่เด้งขึ้น ให้เปิดแอปจัดการไฟล์ของเครื่องเอง');
+      document.getElementById('input-folder-picker').click();
+    });
+    document.getElementById('input-folder-picker').addEventListener('change', (e) => {
+      const n = e.target.files ? e.target.files.length : 0;
+      if (n > 0) showToast('เลือกไฟล์แล้ว ' + n + ' รายการ (ยังไม่ได้อัปโหลดไปไหน)');
+      e.target.value = '';
+    });
 
     // Init
     updateStatusUI();
