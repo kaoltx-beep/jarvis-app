@@ -424,12 +424,12 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
     #modal-update > div {
-      padding-bottom: max(200px, calc(env(safe-area-inset-bottom) + 186px));
+      padding-bottom: max(224px, calc(env(safe-area-inset-bottom) + 210px));
     }
     /* ===== รอบนี้: ระยะล่างหน้าต่างตั้งค่าและเพลง (+24px) ===== */
     #modal-settings > div,
     #modal-music > div {
-      padding-bottom: calc(max(36px, env(safe-area-inset-bottom)) + 24px);
+      padding-bottom: calc(max(36px, env(safe-area-inset-bottom)) + 48px);
     }
   </style>
 </head>
@@ -836,6 +836,11 @@
 
         <!-- Collapsible Add Song Box -->
         <div id="music-add-box" class="hidden shrink-0 bg-zinc-900 border border-zinc-800 rounded-2xl p-3 space-y-2">
+          <div class="flex gap-2">
+            <input id="input-music-search" type="search" placeholder="พิมพ์ชื่อเพลงเพื่อค้นใน YouTube" class="flex-1 min-w-0 bg-zinc-950 border border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-zinc-400" />
+            <button id="btn-search-music" type="button" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-semibold shrink-0 active:scale-95">ค้นหา</button>
+          </div>
+          <div class="text-[11px] text-zinc-500 leading-relaxed">ค้นแล้วเลือกคลิป กด “แชร์ → คัดลอกลิงก์” แล้วกลับมาวางในช่องด้านล่าง</div>
           <input id="input-music-title" type="text" placeholder="ชื่อเพลง (เว้นว่างได้)" class="w-full bg-zinc-950 border border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-zinc-400" />
           <input id="input-music-channel" type="text" placeholder="ชื่อช่อง YouTube (เว้นว่างได้)" class="w-full bg-zinc-950 border border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-zinc-400" />
           <div class="flex gap-2">
@@ -2344,6 +2349,23 @@
       musicAddBoxEl.classList.add('hidden');
       playTrack(newTrack);
       showToast('เพิ่มเข้าหน้าเมนูเพลงแล้ว');
+    });
+
+    function searchMusicOnYoutube() {
+      const q = (document.getElementById('input-music-search').value || inputMusicTitleEl.value || '').trim();
+      if (!q) {
+        showToast('พิมพ์ชื่อเพลงก่อนครับ');
+        return;
+      }
+      if (!inputMusicTitleEl.value.trim()) inputMusicTitleEl.value = q;
+      window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank', 'noopener');
+    }
+    document.getElementById('btn-search-music').addEventListener('click', searchMusicOnYoutube);
+    document.getElementById('input-music-search').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        searchMusicOnYoutube();
+      }
     });
 
     function updateSoundUI() {
