@@ -406,6 +406,16 @@
       min-height: 36px;
       touch-action: manipulation;
     }
+    #btn-snap-cam,
+    #btn-pick-photo {
+      min-height: 50px;
+      font-size: 14px;
+      border-radius: 14px;
+      touch-action: manipulation;
+    }
+    #btn-snap-cam {
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
     /* ===== รอบนี้: ระยะล่างเมนูและหน้าต่างอัปเดต (กันชนแถบปุ่มนำทาง) ===== */
     #drawer > div:last-child {
       padding-bottom: max(140px, calc(env(safe-area-inset-bottom) + 128px));
@@ -414,7 +424,7 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
     #modal-update > div {
-      padding-bottom: max(150px, calc(env(safe-area-inset-bottom) + 136px));
+      padding-bottom: max(176px, calc(env(safe-area-inset-bottom) + 162px));
     }
   </style>
 </head>
@@ -1614,10 +1624,17 @@
       const path = state.camPath || '/video';
       const isStill = /\.jpe?g$/i.test(path);
       camStreamBoxEl.classList.remove('hidden');
+      updateCamChipsUI();
+      if (window.location.protocol === 'https:' && base.startsWith('http://')) {
+        camStreamImgEl.src = '';
+        camStreamImgEl.classList.add('hidden');
+        camErrorMsgEl.classList.remove('hidden');
+        camErrorMsgEl.textContent = camErrorHelp();
+        return;
+      }
       camErrorMsgEl.classList.add('hidden');
       camStreamImgEl.classList.remove('hidden');
       camStreamImgEl.src = base + path + (isStill ? '?t=' + Date.now() : '');
-      updateCamChipsUI();
     }
 
     function openCameraPanel() {
